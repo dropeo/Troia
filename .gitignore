@@ -25,3 +25,6 @@ __pycache__/
 venv/
 # Local work log
 PROGRESSO.md
+
+# Local backup files from automation scripts
+automation/powershell/backups/

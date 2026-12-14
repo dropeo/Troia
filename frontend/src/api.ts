@@ -181,3 +181,12 @@ export interface BackupOverview {
   jobs: BackupJob[]; success: number; warning: number; failed: number; rpoBreaches: number;
 }
 export const getBackup = () => request<BackupOverview>("/api/backup");
+
+// Disaster Recovery: scenario catalog + history of recovery tests (REAL = executed and timed)
+export interface DrScenario { id: string; name: string; targetRpoMin: number; targetRtoMin: number; runnable: boolean; runbook: string[] }
+export interface DrTest {
+  id: number; scenario: string; mode: "REAL" | "SIMULATED"; targetRtoSec: number; actualRtoMs: number; rpoDataLossSec: number;
+  rowsRestored: number; integrityOk: boolean; passed: boolean; executedBy: string; executedAt: string; details: string | null;
+}
+export const getDr = () => request<{ scenarios: DrScenario[]; tests: DrTest[] }>("/api/dr");
+export const runRestoreTest = () => request<DrTest>("/api/dr/restore-test?confirm=true", { method: "POST" });
