@@ -1,0 +1,15 @@
+# Production profile (SPRING_PROFILES_ACTIVE=prod, set on Render).
+# No defaults here: if a secret is missing, the app refuses to start instead of running with a dev value.
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  seed:
+    admin-password: ${SEED_ADMIN_PASSWORD}
+    analyst-password: ${SEED_ANALYST_PASSWORD}
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5   # Neon free tier: keep connections low
