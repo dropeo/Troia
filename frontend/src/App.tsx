@@ -71,7 +71,7 @@ export default function App() {
         </header>
         <main className="content">
           <Suspense fallback={null}>
-            {page === "overview" && <Dashboard />}
+            {page === "overview" && <Dashboard onOpen={go} />}
             {page === "security" && (
               <>
                 <Simulator onDone={() => go("overview")} />
