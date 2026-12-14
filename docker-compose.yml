@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: cybershield
       POSTGRES_USER: cybershield
-      POSTGRES_PASSWORD: cybershield
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -18,8 +18,11 @@ services:
     environment:
       DB_URL: jdbc:postgresql://db:5432/cybershield
       DB_USER: cybershield
-      DB_PASSWORD: cybershield
-      JWT_SECRET: dev-only-secret-change-me-please-32chars-min
+      # Secrets come from .env (git-ignored); see .env.example
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?set SEED_ADMIN_PASSWORD in .env}
+      SEED_ANALYST_PASSWORD: ${SEED_ANALYST_PASSWORD:?set SEED_ANALYST_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy
