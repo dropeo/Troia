@@ -7,6 +7,10 @@ RUN mvn -q package -DskipTests
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
+# Run as an unprivileged user, never as root
+RUN useradd --system --uid 10001 shield
 COPY --from=build /app/target/*.jar app.jar
+USER shield
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Fit the heap to the container (Render free tier has 512 MB)
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-XX:+UseSerialGC", "-jar", "app.jar"]
