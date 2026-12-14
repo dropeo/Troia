@@ -33,7 +33,7 @@ export const PAGES: PageDef[] = [
     descPt: "CPU, memória, disco e disponibilidade de servidores Linux e Windows.", descEn: "CPU, memory, disk and uptime of Linux and Windows servers." },
   { id: "backup", icon: "database", pt: "Backup", en: "Backup Management", phase: 1, integration: "Veeam B&R",
     descPt: "Tarefas, histórico, retenção, RPO e RTO.", descEn: "Jobs, history, retention, RPO and RTO." },
-  { id: "dr", icon: "refresh", pt: "Disaster Recovery", en: "Disaster Recovery", phase: 6,
+  { id: "dr", icon: "refresh", pt: "Disaster Recovery", en: "Disaster Recovery", phase: 1,
     descPt: "Planos, cenários e testes de recuperação medidos.", descEn: "Plans, scenarios and measured recovery tests." },
   { id: "automation", icon: "terminal", pt: "Automação", en: "Automation Center", phase: 6, integration: "Python / PowerShell",
     descPt: "Verificações de disco, serviços, backups e logs.", descEn: "Disk, service, backup and log checks." },

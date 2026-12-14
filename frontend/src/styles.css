@@ -228,3 +228,9 @@ td code, li code { word-break: break-all; }
 .module { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); text-align: left; }
 .module .status-pill { margin: 0; align-self: flex-start; }
 .donut::after { color: #f2f6f5; }
+
+/* Disaster Recovery */
+.scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.scenario { border: 1px solid var(--border); border-radius: 8px; padding: 14px; background: var(--panel-2); }
+.scenario ol { margin: 8px 0 0; padding-left: 18px; font-size: .85rem; color: var(--muted); }
+.pass { color: var(--ok); font-weight: 600; } .fail { color: var(--critical); font-weight: 600; }
