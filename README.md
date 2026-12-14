@@ -1,286 +1,142 @@
-# 🛡️ Shield — Security Event Management & Threat Simulation
+# CyberShield AI v2
 
-**Real-time security monitoring platform with event analysis, threat detection, and scenario simulation.**
+**Security operations, backup monitoring and disaster recovery in one platform.**
 
-> Shield demonstrates enterprise security operations through a production-ready dashboard. Monitor security events, detect threats in real-time, and simulate attack scenarios for training and testing.
+[![CI](https://github.com/dropeo/Shield-V2/actions/workflows/ci.yml/badge.svg)](https://github.com/dropeo/Shield-V2/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-25-orange) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6db33f) ![React](https://img.shields.io/badge/React-18-61dafb) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 
----
+🇧🇷 [Leia em português](README.pt-BR.md)
 
-# 🇬🇧 English
+![Overview](docs/img/overview.png)
 
-## 📌 About the project
+## Live demo
 
-Shield is a cybersecurity platform designed to demonstrate concepts and functionalities related to security monitoring, threat analysis, and digital risk simulation.
+**[shield-v2-tau.vercel.app](https://shield-v2-tau.vercel.app)** · user `admin` (or `analyst`) · password `demo1234`
 
-The project aims to make information security concepts more accessible through a practical and interactive web application, allowing users to explore different cybersecurity features.
+These are public demo accounts, seeded through environment variables on the server: no secret is stored in this repository.
+The API runs on a free plan that sleeps after 15 minutes idle, so the first sign-in can take about 50 seconds.
 
-## ✨ Features
+## What it does
 
-- Security monitoring dashboard.
-- Metrics and indicators visualization.
-- Threat and event analysis.
-- Attack simulation, explaining how each attack is carried out, with a live step-by-step log (attacker → server → detection).
-- **Attack history:** every run varies (e.g. dictionary brute force, password spraying or credential stuffing; IDOR, forced browsing, exposed backups…) and is saved with technique, source, target, what the attacker achieved, impact, alerts and the full log. Filterable by type.
-- **Log analyzer:** paste an nginx/Apache access log to detect SQL injection, XSS, path traversal, sensitive-file probing, scanners (sqlmap, Nikto…) and brute force; findings become events and alerts on the dashboard.
-- Interactive interface for exploring security features.
+| Module | Status | What is real |
+|---|---|---|
+| **Security Center** | ✅ Working | Event ingestion, rule-based detection (brute force, traffic spikes, suspicious access), alerts with resolve workflow, attack simulator, access-log analyzer |
+| **Backup Management** | ✅ Working · lab data | Read-only Veeam B&R REST client; job results, full/incremental/differential method, retention, RPO compliance, repositories |
+| **Infrastructure** | ✅ Working · lab data | Read-only Zabbix JSON-RPC client; Linux and Windows hosts, CPU/memory/disk, services, active problems |
+| **Disaster Recovery** | ✅ Working · real tests | Timed restore test in PostgreSQL with SHA-256 integrity check, RTO vs target, history, five runbooks |
+| **Automation** | ✅ Working | PowerShell full backup + restore verification, Python backup health check for schedulers/monitoring |
+| **Security Testing** | ✅ Working | HTTP security header and TLS scanner; OWASP ZAP scans planned |
+| AI Intelligence / Threat Detection | 🗓️ Planned | FastAPI + PyTorch classifier and local LLM reports (Ollama + LangChain) |
+| Reports / Settings | 🗓️ Planned | |
 
-## 🛠️ Tech Stack
+**Honesty rule.** Each integration shows where its data comes from: `CONNECTED`, `DISCONNECTED`, `SIMULATION` or `ERROR`.
+Without a Veeam or Zabbix server the platform shows lab data labelled **Simulation Mode**. If a configured server is unreachable, it shows `ERROR` and no data, never lab data in its place.
+The demo shows a Disaster Recovery test as `REAL` only after it has been executed and timed.
 
-- **Frontend:** React, TypeScript and Vite.
-- **Backend:** Java and Spring Boot.
-- **Infrastructure:** Docker and Docker Compose.
-- **Version Control:** Git and GitHub.
+## Screenshots
 
-## 🖥️ Live Demo
+| Backup Management | Infrastructure |
+|---|---|
+| ![Backup](docs/img/backup.png) | ![Infrastructure](docs/img/infrastructure.png) |
+| **Disaster Recovery** | **Sign-in** |
+| ![Disaster Recovery](docs/img/disaster-recovery.png) | ![Sign-in](docs/img/login.jpg) |
 
-🚀 **[Shield Demo · shield-system.vercel.app](https://shield-system.vercel.app)** — live demo with simulated data (login: `admin` / `analyst`, password: `demo1234`).
+## Architecture
 
-## 📷 Screenshots
-
-### 01 — Overview
-
-![Shield Screenshot 1](screenshots/1.png)
-
-### 02 — Platform Features
-
-![Shield Screenshot 2](screenshots/2.png)
-
-### 03 — Monitoring
-
-![Shield Screenshot 3](screenshots/3.png)
-
-### 04 — Security Analysis
-
-![Shield Screenshot 4](screenshots/4.png)
-
-### 05 — Metrics and Indicators
-
-![Shield Screenshot 5](screenshots/5.png)
-
-### 06 — Threat Analysis
-
-![Shield Screenshot 6](screenshots/6.png)
-
-### 07 — Simulation
-
-![Shield Screenshot 7](screenshots/7.png)
-
-### 08 — Security Tools
-
-![Shield Screenshot 8](screenshots/8.png)
-
-### 09 — Testing and Features
-
-![Shield Screenshot 9](screenshots/9.png)
-
-### 10 — Shield Platform
-
-![Shield Screenshot 10](screenshots/10.png)
-
-### 11 — Shield Platform
-
-![Shield Screenshot 11](screenshots/11.png)
-
-## ⚙️ Run Locally
-
-### Prerequisites
-
-- Git
-- Node.js and npm
-- Java and Maven (if running the backend locally)
-- Docker and Docker Compose
-
-### Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/dropeo/Shield.git
-cd Shield
+```mermaid
+flowchart LR
+  U[Browser] --> W[React + Vite<br/>Vercel]
+  W -- "/api (same-origin proxy)" --> A[Spring Boot API<br/>JWT + RBAC · Render]
+  A --> DB[(PostgreSQL<br/>Neon)]
+  A -. "REST, read-only" .-> V[Veeam B&R<br/>:9419]
+  A -. "JSON-RPC, read-only" .-> Z[Zabbix API]
+  S[PowerShell / Python scripts] --> DB
+  S --> A
 ```
 
-### Run with Docker
+- **Backend** (`backend/`): Spring Boot 3.5, Java 25. Packages by feature: `event`, `alert`, `detection`, `backup`, `infra`, `dr`, `scanner`, `auth`, `user`.
+- **Integrations** go through a provider interface (`BackupProvider`, `ZabbixClient`). Another product (Rubrik, Kasten…) can be added without touching the pages.
+- **Frontend** (`frontend/`): React 18, TypeScript, Vite. No UI framework. Charts use Recharts, and the donuts are plain CSS.
+- **Automation** (`automation/`): standalone scripts, see [automation/README.md](automation/README.md).
 
-From the project root directory:
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DR.md](docs/DR.md).
+
+## Disaster Recovery: what the test proves
+
+When an admin clicks **Run real test**, the API does this in PostgreSQL:
+
+1. Creates a sandbox table with 5 000 known rows. Production tables are never touched.
+2. Takes a backup copy and its SHA-256 checksum.
+3. Simulates an accidental `DELETE` of every row.
+4. Restores from the backup and recomputes the checksum.
+5. Stores the result as an audit record: who ran it, rows restored, integrity, **measured RTO vs target**, PASS or FAIL.
+
+`automation/powershell/Test-PostgresRestore.ps1` does the same at database level: a full `pg_dump` restored into a scratch database, with the row count of every table compared.
+
+## Security
+
+- **Authentication:** JWT with BCrypt password hashing.
+- **Roles:**
+  - `ADMIN` can run restore tests and manage users;
+  - `ANALYST` is read-only for integrations.
+- **Restore safeguards:** restores require the ADMIN role, an explicit `confirm=true` and a confirmation dialog, and every run is recorded.
+- **Integrations are read-only.** No endpoint can start, stop or restore a Veeam job.
+- **Secrets:** they live only in environment variables.
+  - Locally they go in a git-ignored `.env` (see `.env.example`).
+  - In production the `prod` profile has no default values, so the app refuses to start without its secrets.
+- **Error handling:** users never see a stack trace; the details go to the server log.
+- **Headers and runtime:** strict CSP and security headers on the web app; the API container runs as a non-root user.
+
+## Run locally
+
+Requires Docker Desktop.
 
 ```bash
+git clone https://github.com/dropeo/Shield-V2.git
+cd Shield-V2
+cp .env.example .env        # then set your own values
 docker compose up --build
 ```
 
-The application will be available at:
+Open http://localhost:3000 and sign in with `admin` and the `SEED_ADMIN_PASSWORD` you set.
 
-```text
-http://localhost:3000/
-```
+### Connect real integrations (optional)
 
-### Run the frontend separately
+| Variable | Example | Notes |
+|---|---|---|
+| `VEEAM_URL` | `https://vbr.lab.local:9419` | Veeam B&R v12+ REST API; use a read-only account |
+| `VEEAM_USER` / `VEEAM_PASSWORD` | | |
+| `VEEAM_API_VERSION` | `1.2-rev0` | must match the installed version |
+| `ZABBIX_URL` | `http://zabbix.lab.local` | Zabbix 7.x |
+| `ZABBIX_TOKEN` | | Users → API tokens |
+| `BACKUP_LAB_MODE` | `true` | `false` hides lab data when nothing is connected |
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+## Tests
 
-The application will be available at the URL displayed by Vite.
+- **Backend:** `cd backend && mvn verify` runs 57 tests, unit and integration (MockMvc + H2).
+  - They cover the restore test and its RBAC, the integration status rules, detection, auth and the scanner.
+- **Automation:** 4 tests for the backup check: `cd automation/python && python -m pytest`.
+- **CI:** GitHub Actions builds and tests the backend and frontend on every push.
 
-## 🏗️ Architecture
+## Known limitations
 
-Shield is structured into components that separate the user interface, application logic, and backend services.
+- The Veeam and Zabbix clients use the documented endpoints but have **not yet been run against real servers**. There is none in the lab, so the demo uses labelled lab data.
+- The online restore test is a table-level logical restore. The full database restore runs locally through the PowerShell script.
+- The AI modules are not built yet.
 
-The architecture uses React and TypeScript for the frontend, Java and Spring Boot for the backend, and Docker to simplify environment setup.
+## Roadmap
 
-## 🎯 Learning Objectives
+- [x] Sidebar layout, SOC overview, dark theme
+- [x] API online (Render + Neon) with sign-in
+- [x] Backup Management (Veeam REST, lab mode)
+- [x] Infrastructure Monitoring (Zabbix API, lab mode)
+- [x] Disaster Recovery with real timed tests
+- [x] Automation scripts (PowerShell, Python)
+- [ ] AI threat detection (FastAPI + PyTorch) and reports (Ollama + LangChain)
+- [ ] OWASP ZAP scans in CI
+- [ ] C# Windows agent for metrics
 
-- Full-stack web application development.
-- Frontend and backend integration.
-- Interactive user interface development.
-- Practical application of cybersecurity concepts.
-- Software project organization and documentation.
-- Modern software development tools and workflows.
+## Author
 
-## 👨‍💻 Author
-
-**João Pedro de Oliveira** · Full-Stack Developer · Porto, Portugal
+**João Pedro de Oliveira** · Porto, Portugal
 [Portfolio](https://dropedev.vercel.app) · [LinkedIn](https://www.linkedin.com/in/dropedev) · [GitHub](https://github.com/dropeo)
-
----
-
-**Shield — Exploring cybersecurity through practical software development.**
-
----
-
-# 🇧🇷 Português
-
-## 📌 Sobre o projeto
-
-O Shield é uma plataforma de monitorização de segurança que permite analisar eventos em tempo real, detetar ameaças e simular cenários de cibersegurança. É um sistema completo para operações de segurança, com dashboard, análise de eventos e ferramentas de simulação.
-
-## ✨ Funcionalidades
-
-- Dashboard de monitorização de segurança.
-- Visualização de indicadores e métricas.
-- Análise de ameaças e eventos.
-- Simulação de ataques, com explicação de como cada um é feito e um log ao vivo do passo a passo (atacante → servidor → detecção).
-- **Histórico de ataques:** cada execução varia (ex.: força bruta por dicionário, password spraying ou credential stuffing; IDOR, forced browsing, backup exposto…) e fica salva com técnica, origem, alvo, o que o atacante conseguiu, impacto, alertas e o log completo. Dá para filtrar por tipo.
-- **Analisador de logs:** cole um log nginx/Apache e detecte injeção de SQL, XSS, path traversal, varredura de arquivos sensíveis, scanners (sqlmap, Nikto…) e força bruta; os achados viram eventos e alertas no dashboard.
-- Interface interativa para exploração das funcionalidades.
-
-## 🛠️ Tecnologias utilizadas
-
-- **Frontend:** React, TypeScript e Vite.
-- **Backend:** Java e Spring Boot.
-- **Infraestrutura:** Docker e Docker Compose.
-- **Versionamento:** Git e GitHub.
-
-## 🖥️ Demonstração online
-
-🚀 **[Shield Demo · shield-system.vercel.app](https://shield-system.vercel.app)** — Demonstração ao vivo com dados simulados (login: `admin` / `analyst`, senha: `demo1234`).
-
-## 📷 Exemplos
-
-### 01 — Visão geral
-
-![Shield Screenshot 1](screenshots/1.png)
-
-### 02 — Funcionalidades da plataforma
-
-![Shield Screenshot 2](screenshots/2.png)
-
-### 03 — Monitorização
-
-![Shield Screenshot 3](screenshots/3.png)
-
-### 04 — Análise de segurança
-
-![Shield Screenshot 4](screenshots/4.png)
-
-### 05 — Indicadores e métricas
-
-![Shield Screenshot 5](screenshots/5.png)
-
-### 06 — Análise de ameaças
-
-![Shield Screenshot 6](screenshots/6.png)
-
-### 07 — Simulação
-
-![Shield Screenshot 7](screenshots/7.png)
-
-### 08 — Ferramentas de segurança
-
-![Shield Screenshot 8](screenshots/8.png)
-
-### 09 — Testes e funcionalidades
-
-![Shield Screenshot 9](screenshots/9.png)
-
-### 10 — Plataforma Shield
-
-![Shield Screenshot 10](screenshots/10.png)
-
-### 11 — Plataforma Shield
-
-![Shield Screenshot 11](screenshots/11.png)
-
-## ⚙️ Executar localmente
-
-### Pré-requisitos
-
-- Git
-- Node.js e npm
-- Java e Maven (caso o backend seja executado localmente)
-- Docker e Docker Compose
-
-### Instalação
-
-Clonar o repositório:
-
-```bash
-git clone https://github.com/dropeo/Shield.git
-cd Shield
-```
-
-### Executar com Docker
-
-Na raiz do projeto:
-
-```bash
-docker compose up --build
-```
-
-A aplicação estará disponível em:
-
-```text
-http://localhost:3000/
-```
-
-### Executar o frontend separadamente
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-A aplicação estará disponível no endereço apresentado pelo Vite.
-
-## 🏗️ Arquitetura
-
-O Shield está organizado em componentes que separam a interface de utilizador, a lógica de aplicação e os serviços de backend.
-
-A arquitetura utiliza React e TypeScript no frontend, Java e Spring Boot no backend, com Docker para facilitar a execução do ambiente.
-
-## 🎯 Objetivos de aprendizagem
-
-- Desenvolvimento de aplicações web full-stack.
-- Integração entre frontend e backend.
-- Desenvolvimento de interfaces interativas.
-- Aplicação de conceitos de cibersegurança.
-- Organização e documentação de projetos de software.
-- Utilização de ferramentas modernas de desenvolvimento.
-
-## 👨‍💻 Autor
-
-Desenvolvido por **João Pedro Oliveira**.
-
-GitHub: [@dropeo](https://github.com/dropeo)
