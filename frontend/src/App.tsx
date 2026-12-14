@@ -4,6 +4,7 @@ import Login from "./components/Login";
 import { Icon } from "./components/Icon";
 import LangSwitch from "./components/LangSwitch";
 import { tr, useLang } from "./i18n";
+import { PAGES, PageId } from "./pages";
 
 // Cada aba vira um chunk separado: o login abre sem baixar os gráficos
 const Dashboard = lazy(() => import("./components/Dashboard"));
@@ -11,14 +12,14 @@ const Simulator = lazy(() => import("./components/Simulator"));
 const Scanner = lazy(() => import("./components/Scanner"));
 const LogAnalyzer = lazy(() => import("./components/LogAnalyzer"));
 
-type Tab = "dashboard" | "logs" | "scanner" | "simulator";
-
+// Pages that already work in phase 1; the others render <Planned/> until their phase lands.
+const Planned = lazy(() => import("./components/Planned"));
 export default function App() {
   const lang = useLang();
   useEffect(() => { document.title = tr("CyberShield · SIEM", "CyberShield · SIEM"); }, [lang]);
   const [session, setSession] = useState<LoginResponse | null>(loadSession());
-  const [tab, setTab] = useState<Tab>("dashboard");
-  const [showGuide, setShowGuide] = useState(!localStorage.getItem("shield_guide_seen"));
+  const [page, setPage] = useState<PageId>("overview");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   function handleLogin(s: LoginResponse) {
     saveSession(s);
@@ -30,60 +31,57 @@ export default function App() {
     setSession(null);
   }
 
+  function go(id: PageId) {
+    setPage(id);
+    setMenuOpen(false);
+  }
+
   if (!session) return <Login onLogin={handleLogin} />;
 
-  const closeGuide = (next?: Tab) => {
-    localStorage.setItem("shield_guide_seen", "1");
-    setShowGuide(false);
-    if (next) setTab(next);
-  };
+  const current = PAGES.find((p) => p.id === page)!;
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand"><Icon name="shield" size={22} /> CyberShield</div>
+    <div className={menuOpen ? "shell menu-open" : "shell"}>
+      <aside className="sidebar" aria-label={tr("Navegação", "Navigation")}>
+        <div className="brand"><Icon name="shield" size={22} /> CyberShield <span className="v2">AI v2</span></div>
         <nav>
-          <button className={tab === "dashboard" ? "tab active" : "tab"} onClick={() => setTab("dashboard")}>
-            Dashboard
-          </button>
-          <button className={tab === "logs" ? "tab active" : "tab"} onClick={() => setTab("logs")}>
-            Logs
-          </button>
-          <button className={tab === "scanner" ? "tab active" : "tab"} onClick={() => setTab("scanner")}>
-            Scanner
-          </button>
-          <button className={tab === "simulator" ? "tab active" : "tab"} onClick={() => setTab("simulator")}>
-            {tr("Simulador", "Simulator")}
-          </button>
+          {PAGES.map((p) => (
+            <button key={p.id} className={p.id === page ? "nav-item active" : "nav-item"}
+              aria-current={p.id === page ? "page" : undefined} onClick={() => go(p.id)}>
+              <Icon name={p.icon} size={18} />
+              <span>{tr(p.pt, p.en)}</span>
+              {p.phase > 1 && <span className="soon">{tr("fase", "phase")} {p.phase}</span>}
+            </button>
+          ))}
         </nav>
-        <div className="user">
-          {session.username} <span className="badge role">{session.role}</span>
-          <LangSwitch />
-          <button className="ghost" onClick={handleLogout}>{tr("Sair", "Sign out")}</button>
-        </div>
-      </header>
-      <main className="content">
-        {showGuide && (
-          <div className="card guide">
-            <strong>{tr("Como funciona", "How it works")}</strong>
-            <ol>
-              <li><b>{tr("Simulador", "Simulator")}</b> — {tr("dispara um ataque (brute force, pico de tráfego, acesso suspeito…).", "launches an attack (brute force, traffic spike, suspicious access…).")}</li>
-              <li><b>Dashboard</b> — {tr("o motor de regras correlaciona os eventos e abre alertas por severidade.", "the rules engine correlates the events and opens alerts by severity.")}</li>
-              <li><b>{tr("Resolver", "Resolve")}</b> — {tr("o analista investiga e encerra o alerta; fica registrado quem e quando.", "the analyst investigates and closes the alert; who and when is recorded.")}</li>
-              <li><b>Logs</b> — {tr("cole o log de acesso do seu servidor e descubra ataques reais (SQLi, XSS, força bruta…).", "paste your server access log and find real attacks (SQLi, XSS, brute force…).")}</li>
-              <li><b>Scanner</b> — {tr("analisa os headers de segurança de qualquer URL pública.", "checks the security headers of any public URL.")}</li>
-            </ol>
-            <button className="primary" onClick={() => closeGuide("simulator")}>{tr("Simular um ataque", "Simulate an attack")}</button>
-            <button className="ghost" onClick={() => closeGuide()}>{tr("Fechar", "Close")}</button>
+      </aside>
+      <div className="main">
+        <header className="topbar">
+          <button className="ghost menu-btn" aria-label={tr("Abrir menu", "Open menu")} onClick={() => setMenuOpen(!menuOpen)}>☰</button>
+          <div className="page-title">
+            <h1>{tr(current.pt, current.en)}</h1>
+            <span className="muted">{tr(current.descPt, current.descEn)}</span>
           </div>
-        )}
-        <Suspense fallback={null}>
-          {tab === "dashboard" && <Dashboard />}
-          {tab === "logs" && <LogAnalyzer onSent={() => setTab("dashboard")} />}
-          {tab === "scanner" && <Scanner />}
-          {tab === "simulator" && <Simulator onDone={() => setTab("dashboard")} />}
-        </Suspense>
-      </main>
+          <div className="user">
+            {session.username} <span className="badge role">{session.role}</span>
+            <LangSwitch />
+            <button className="ghost" aria-label={tr("Sair", "Sign out")} onClick={handleLogout}><Icon name="logout" size={18} /></button>
+          </div>
+        </header>
+        <main className="content">
+          <Suspense fallback={null}>
+            {page === "overview" && <Dashboard />}
+            {page === "security" && (
+              <>
+                <Simulator onDone={() => go("overview")} />
+                <LogAnalyzer onSent={() => go("overview")} />
+              </>
+            )}
+            {page === "testing" && <Scanner />}
+            {current.phase > 1 && <Planned page={current} />}
+          </Suspense>
+        </main>
+      </div>
     </div>
   );
 }
