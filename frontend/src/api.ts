@@ -171,6 +171,7 @@ export const scanSite = (url: string, authorized: boolean) =>
 
 // Backup Management (Veeam or labelled lab data), see backend com.cybershield.backup
 export type BackupStatus = "CONNECTED" | "DISCONNECTED" | "SIMULATION" | "ERROR";
+export type IntegrationStatus = BackupStatus;
 export interface BackupJob {
   name: string; workload: string | null; platform: string | null; method: string | null; repository: string | null;
   lastResult: "SUCCESS" | "WARNING" | "FAILED" | "NONE"; lastRun: string | null; lastSuccess: string | null; nextRun: string | null;
@@ -190,3 +191,12 @@ export interface DrTest {
 }
 export const getDr = () => request<{ scenarios: DrScenario[]; tests: DrTest[] }>("/api/dr");
 export const runRestoreTest = () => request<DrTest>("/api/dr/restore-test?confirm=true", { method: "POST" });
+
+// Infrastructure monitoring (Zabbix or labelled lab data), see backend com.cybershield.infra
+export interface HostMetrics {
+  name: string; os: string; ip: string | null; available: boolean;
+  cpuPct: number | null; memPct: number | null; diskPct: number | null; services: { name: string; running: boolean }[];
+}
+export interface InfraProblem { host: string; severity: string; name: string; since: string }
+export interface InfraOverview { source: string; status: IntegrationStatus; message: string | null; checkedAt: string; hosts: HostMetrics[]; problems: InfraProblem[] }
+export const getInfra = () => request<InfraOverview>("/api/infra");

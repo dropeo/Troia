@@ -29,7 +29,7 @@ export const PAGES: PageDef[] = [
     descPt: "Relatórios e explicações gerados por um LLM local.", descEn: "Reports and explanations from a local LLM." },
   { id: "detection", icon: "radar", pt: "Threat Detection", en: "Threat Detection", phase: 3, integration: "PyTorch",
     descPt: "Classificação de eventos por um modelo treinado e avaliado.", descEn: "Event classification by a trained, evaluated model." },
-  { id: "infra", icon: "server", pt: "Infraestrutura", en: "Infrastructure", phase: 4, integration: "Zabbix",
+  { id: "infra", icon: "server", pt: "Infraestrutura", en: "Infrastructure", phase: 1, integration: "Zabbix",
     descPt: "CPU, memória, disco e disponibilidade de servidores Linux e Windows.", descEn: "CPU, memory, disk and uptime of Linux and Windows servers." },
   { id: "backup", icon: "database", pt: "Backup", en: "Backup Management", phase: 1, integration: "Veeam B&R",
     descPt: "Tarefas, histórico, retenção, RPO e RTO.", descEn: "Jobs, history, retention, RPO and RTO." },
