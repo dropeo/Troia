@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BackupOverview, getBackup } from "../api";
 import { locale, tr } from "../i18n";
+import Donut from "./Donut";
 
 const PILL = { CONNECTED: "on", SIMULATION: "sim", DISCONNECTED: "off", ERROR: "err" } as const;
 const COLORS = { SUCCESS: "var(--ok)", WARNING: "var(--medium)", FAILED: "var(--critical)" };
@@ -20,9 +21,6 @@ export default function Backup() {
   if (!data) return <div className="card muted">{tr("A carregar…", "Loading…")}</div>;
 
   const total = data.success + data.warning + data.failed;
-  // Conic gradient = donut chart without a chart library
-  const a = (data.success / (total || 1)) * 360, b = a + (data.warning / (total || 1)) * 360;
-  const donut = `conic-gradient(${COLORS.SUCCESS} 0 ${a}deg, ${COLORS.WARNING} ${a}deg ${b}deg, ${COLORS.FAILED} ${b}deg 360deg)`;
   const now = Date.now();
   const breached = (j: BackupOverview["jobs"][number]) =>
     j.rpoHours != null && (!j.lastSuccess || now - Date.parse(j.lastSuccess) > j.rpoHours * 3_600_000);
@@ -43,14 +41,11 @@ export default function Backup() {
       </div>
 
       {total > 0 && (
-        <div className="card donut-row">
-          <div className="donut" style={{ background: donut }} data-total={total} role="img"
-            aria-label={`${data.success} success, ${data.warning} warning, ${data.failed} failed`} />
-          <ul className="legend">
-            <li><i style={{ background: COLORS.SUCCESS }} />{tr("Sucesso", "Success")} · {data.success}</li>
-            <li><i style={{ background: COLORS.WARNING }} />{tr("Aviso", "Warning")} · {data.warning}</li>
-            <li><i style={{ background: COLORS.FAILED }} />{tr("Falha", "Failed")} · {data.failed}</li>
-          </ul>
+        <div className="card">
+          <Donut slices={[
+            { label: tr("Sucesso", "Success"), value: data.success, color: COLORS.SUCCESS },
+            { label: tr("Aviso", "Warning"), value: data.warning, color: COLORS.WARNING },
+            { label: tr("Falha", "Failed"), value: data.failed, color: COLORS.FAILED }]} />
         </div>
       )}
 

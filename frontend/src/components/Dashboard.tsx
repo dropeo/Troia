@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { locale, td, tr } from "../i18n";
-import { Alert, SecurityEvent, Severity, Summary, getAlerts, getEvents, getSummary, resolveAlert } from "../api";
+import { Alert, BackupOverview, SecurityEvent, Severity, Summary, getAlerts, getBackup, getEvents, getSummary, resolveAlert } from "../api";
+import Donut from "./Donut";
+import { Icon } from "./Icon";
+import { PAGES, PageId } from "../pages";
+
+const SEV_COLOR: Record<Severity, string> = { CRITICAL: "var(--critical)", HIGH: "var(--high)", MEDIUM: "var(--medium)", LOW: "var(--ok)" };
+const PILL = { CONNECTED: "on", SIMULATION: "sim", DISCONNECTED: "off", ERROR: "err" } as const;
 
 const SEVERITY_LABEL: Record<Severity, [string, string]> = {
   LOW: ["Baixa", "Low"],
@@ -23,11 +29,15 @@ function SeverityBadge({ severity }: { severity: Severity }) {
 
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString(locale());
 
-export default function Dashboard() {
+export default function Dashboard({ onOpen }: { onOpen?: (id: PageId) => void }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [events, setEvents] = useState<SecurityEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [backup, setBackup] = useState<BackupOverview | null>(null);
+
+  // Backup state changes slowly: read once, not on the 3-second refresh
+  useEffect(() => { getBackup().then(setBackup).catch(() => setBackup(null)); }, []);
 
   const load = useCallback(async () => {
     try {
@@ -85,18 +95,93 @@ export default function Dashboard() {
         </div>
       </section>
 
+      <div className="grid">
+        <section className="card">
+          <h3 className="panel-title"><Icon name="shield" size={16} />{tr("Distribuição de alertas", "Alerts distribution")}</h3>
+          <Donut slices={(["CRITICAL", "HIGH", "MEDIUM", "LOW"] as Severity[]).map((sev) => ({
+            label: tr(...SEVERITY_LABEL[sev]), color: SEV_COLOR[sev], value: alerts.filter((a) => a.severity === sev).length }))} />
+        </section>
+
+        <section className="card">
+          <h3 className="panel-title"><Icon name="database" size={16} />{tr("Proteção de dados", "Data protection")}
+            {backup && <span className={`status-pill ${PILL[backup.status]}`}>{backup.status === "SIMULATION" ? "Simulation" : backup.status}</span>}
+          </h3>
+          {backup ? (
+            <>
+              <Donut slices={[
+                { label: tr("Sucesso", "Success"), value: backup.success, color: "var(--ok)" },
+                { label: tr("Aviso", "Warning"), value: backup.warning, color: "var(--medium)" },
+                { label: tr("Falha", "Failed"), value: backup.failed, color: "var(--critical)" }]} />
+              <p className="muted small">{tr("RPO violado em", "RPO breached on")} <b className={backup.rpoBreaches ? "rpo-bad" : ""}>{backup.rpoBreaches}</b> {tr("tarefa(s)", "job(s)")}</p>
+            </>
+          ) : <p className="muted">{tr("Sem dados de backup", "No backup data")}</p>}
+        </section>
+
+        <section className="card">
+          <h3 className="panel-title"><Icon name="radar" size={16} />{tr("Últimas ameaças", "Latest threats")}</h3>
+          {alerts.length === 0 ? <p className="muted">{tr("Sem ameaças. Simule um ataque no Security Center.", "No threats. Simulate an attack in the Security Center.")}</p> : (
+            <ul className="threats">
+              {alerts.slice(0, 4).map((a) => (
+                <li key={a.id} className={a.severity}>
+                  <span>{td(a.title)}</span>
+                  <small>{fmtTime(a.createdAt)} · {a.sourceIp ?? "–"} · {a.status === "OPEN" ? tr("Aberto", "Open") : tr("Resolvido", "Resolved")}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card span2">
+          <h3 className="panel-title"><Icon name="traffic" size={16} />{tr("Atividade por hora (últimas 24h)", "Activity per hour (last 24h)")}</h3>
+          <div className="chart-box">
+            <ResponsiveContainer>
+              <AreaChart data={chartData}>
+                <defs>
+                  <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#19c2a6" stopOpacity={0.45} />
+                    <stop offset="100%" stopColor="#19c2a6" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="#222b2d" />
+                <XAxis dataKey="hora" stroke="#869593" fontSize={12} tickLine={false} />
+                <YAxis allowDecimals={false} stroke="#869593" fontSize={12} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={{ background: "#111618", border: "1px solid #222b2d", borderRadius: 8 }} />
+                <Area type="monotone" dataKey="eventos" name={tr("eventos", "events")} stroke="#19c2a6" strokeWidth={2} fill="url(#teal)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <section className="card">
+          <h3 className="panel-title"><Icon name="grid" size={16} />{tr("Eventos por tipo", "Events by type")}</h3>
+          <ul className="bars">
+            {Object.keys(TYPE_LABEL).map((t) => {
+              const n = events.filter((e) => e.type === t).length;
+              return (
+                <li key={t}>
+                  <span>{tr(...TYPE_LABEL[t])}</span><b>{n}</b>
+                  <div className="track"><span style={{ width: `${events.length ? (n / events.length) * 100 : 0}%` }} /></div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
+
       <section className="card">
-        <h2>{tr("Atividade por hora (últimas 24h)", "Activity per hour (last 24h)")}</h2>
-        <div className="chart-box">
-          <ResponsiveContainer>
-            <BarChart data={chartData}>
-              <CartesianGrid vertical={false} stroke="#1f2e48" />
-              <XAxis dataKey="hora" stroke="#8d97a8" fontSize={12} tickLine={false} />
-              <YAxis allowDecimals={false} stroke="#8d97a8" fontSize={12} tickLine={false} axisLine={false} />
-              <Tooltip cursor={{ fill: "rgba(196,163,106,.08)" }} contentStyle={{ background: "#0f1a2d", border: "1px solid #1f2e48", borderRadius: 6 }} />
-              <Bar dataKey="eventos" name={tr("eventos", "events")} fill="#c4a36a" radius={[2, 2, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+        <h3 className="panel-title"><Icon name="server" size={16} />{tr("Módulos da plataforma", "Platform modules")}</h3>
+        <div className="modules">
+          {PAGES.filter((p) => p.id !== "overview").map((p) => {
+            // Honest status per module: live, lab simulation, or not built yet
+            const [cls, label] = p.id === "backup" && backup ? [PILL[backup.status], backup.status === "SIMULATION" ? "Simulation" : backup.status]
+              : p.phase === 1 ? ["on", tr("Ativo", "Active")] : ["off", `${tr("Fase", "Phase")} ${p.phase}`];
+            return (
+              <button key={p.id} className="module" onClick={() => onOpen?.(p.id)}>
+                <span className="panel-title" style={{ margin: 0 }}><Icon name={p.icon} size={16} />{tr(p.pt, p.en)}</span>
+                <span className={`status-pill ${cls}`}>{label}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
