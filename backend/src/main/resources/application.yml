@@ -28,3 +28,11 @@ app:
   seed:
     admin-password: ${SEED_ADMIN_PASSWORD:admin123}
     analyst-password: ${SEED_ANALYST_PASSWORD:analyst123}
+  veeam:
+    # Empty = not configured. Example: https://vbr.lab.local:9419 (read-only account recommended)
+    url: ${VEEAM_URL:}
+    api-version: ${VEEAM_API_VERSION:1.2-rev0}
+    user: ${VEEAM_USER:}
+    password: ${VEEAM_PASSWORD:}
+  backup:
+    lab-mode: ${BACKUP_LAB_MODE:true}   # show labelled lab data when no Veeam is configured
