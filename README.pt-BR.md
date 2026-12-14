@@ -1,0 +1,142 @@
+# CyberShield AI v2
+
+**Operações de segurança, monitorização de backups e Disaster Recovery numa só plataforma.**
+
+[![CI](https://github.com/dropeo/Shield-V2/actions/workflows/ci.yml/badge.svg)](https://github.com/dropeo/Shield-V2/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-25-orange) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6db33f) ![React](https://img.shields.io/badge/React-18-61dafb) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
+
+🇬🇧 [Read in English](README.md)
+
+![Visão geral](docs/img/overview.png)
+
+## Demonstração online
+
+**[shield-v2-tau.vercel.app](https://shield-v2-tau.vercel.app)** · utilizador `admin` (ou `analyst`) · senha `demo1234`
+
+São contas públicas de demonstração, criadas no servidor a partir de variáveis de ambiente: nenhum segredo está guardado neste repositório.
+A API corre num plano gratuito que adormece após 15 minutos sem uso, por isso o primeiro login pode demorar cerca de 50 segundos.
+
+## O que faz
+
+| Módulo | Estado | O que é real |
+|---|---|---|
+| **Security Center** | ✅ Funciona | Receção de eventos, deteção por regras (força bruta, picos de tráfego, acesso suspeito), alertas com fluxo de resolução, simulador de ataques, analisador de logs de acesso |
+| **Backup Management** | ✅ Funciona · dados de laboratório | Cliente REST do Veeam B&R só de leitura; resultado das tarefas, método completo/incremental/diferencial, retenção, cumprimento do RPO, repositórios |
+| **Infraestrutura** | ✅ Funciona · dados de laboratório | Cliente JSON-RPC do Zabbix só de leitura; servidores Linux e Windows, CPU/memória/disco, serviços, problemas ativos |
+| **Disaster Recovery** | ✅ Funciona · testes reais | Teste de restore cronometrado no PostgreSQL com verificação SHA-256, RTO medido vs alvo, histórico, cinco runbooks |
+| **Automação** | ✅ Funciona | PowerShell: backup completo + verificação do restore; Python: verificação de backups para agendadores e monitorização |
+| **Security Testing** | ✅ Funciona | Scanner de headers de segurança e TLS; scans OWASP ZAP planeados |
+| AI Intelligence / Threat Detection | 🗓️ Planeado | Classificador FastAPI + PyTorch e relatórios com LLM local (Ollama + LangChain) |
+| Relatórios / Configurações | 🗓️ Planeado | |
+
+**Regra de honestidade.** Cada integração mostra de onde vêm os dados: `CONNECTED`, `DISCONNECTED`, `SIMULATION` ou `ERROR`.
+Sem um servidor Veeam ou Zabbix, a plataforma mostra dados de laboratório identificados como **Simulation Mode**. Se um servidor configurado não responde, mostra `ERROR` e nenhum dado, e nunca dados de laboratório no lugar deles.
+A demo só mostra um teste de Disaster Recovery como `REAL` depois de ele ter sido executado e cronometrado.
+
+## Screenshots
+
+| Backup Management | Infraestrutura |
+|---|---|
+| ![Backup](docs/img/backup.png) | ![Infraestrutura](docs/img/infrastructure.png) |
+| **Disaster Recovery** | **Login** |
+| ![Disaster Recovery](docs/img/disaster-recovery.png) | ![Login](docs/img/login.jpg) |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  U[Navegador] --> W[React + Vite<br/>Vercel]
+  W -- "/api (proxy na mesma origem)" --> A[API Spring Boot<br/>JWT + RBAC · Render]
+  A --> DB[(PostgreSQL<br/>Neon)]
+  A -. "REST, só leitura" .-> V[Veeam B&R<br/>:9419]
+  A -. "JSON-RPC, só leitura" .-> Z[API Zabbix]
+  S[Scripts PowerShell / Python] --> DB
+  S --> A
+```
+
+- **Backend** (`backend/`): Spring Boot 3.5, Java 25. Pacotes por funcionalidade: `event`, `alert`, `detection`, `backup`, `infra`, `dr`, `scanner`, `auth`, `user`.
+- **Integrações** passam por uma interface de provider (`BackupProvider`, `ZabbixClient`). Outro produto (Rubrik, Kasten…) pode ser adicionado sem mexer nas páginas.
+- **Frontend** (`frontend/`): React 18, TypeScript, Vite. Sem framework de UI. Os gráficos usam Recharts e os donuts são CSS puro.
+- **Automação** (`automation/`): scripts independentes, ver [automation/README.md](automation/README.md).
+
+Mais: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DR.md](docs/DR.md).
+
+## Disaster Recovery: o que o teste prova
+
+Quando um admin clica em **Run real test**, a API faz isto no PostgreSQL:
+
+1. Cria uma tabela sandbox com 5 000 linhas conhecidas. As tabelas de produção nunca são tocadas.
+2. Faz uma cópia de backup e calcula o checksum SHA-256.
+3. Simula um `DELETE` acidental de todas as linhas.
+4. Restaura a partir do backup e recalcula o checksum.
+5. Guarda o resultado como registo de auditoria: quem executou, linhas restauradas, integridade, **RTO medido vs alvo**, PASS ou FAIL.
+
+O `automation/powershell/Test-PostgresRestore.ps1` faz o mesmo ao nível da base de dados inteira: um `pg_dump` completo é restaurado numa base de testes e a contagem de linhas de cada tabela é comparada.
+
+## Segurança
+
+- **Autenticação:** JWT, com as senhas guardadas em hash BCrypt.
+- **Perfis:**
+  - `ADMIN` executa testes de restore e gere utilizadores;
+  - `ANALYST` só lê as integrações.
+- **Proteções no restore:** exige perfil ADMIN, `confirm=true` explícito e uma janela de confirmação, e cada execução fica registada.
+- **As integrações são só de leitura.** Nenhum endpoint consegue iniciar, parar ou restaurar uma tarefa do Veeam.
+- **Segredos:** ficam só em variáveis de ambiente.
+  - Localmente vão num `.env` ignorado pelo git (ver `.env.example`).
+  - Em produção o perfil `prod` não tem valores por omissão, por isso a app recusa arrancar sem os segredos.
+- **Erros:** o utilizador nunca vê stack traces; os detalhes ficam no log do servidor.
+- **Headers e execução:** CSP estrita e headers de segurança na app web; o contentor da API corre sem root.
+
+## Executar localmente
+
+Requer o Docker Desktop.
+
+```bash
+git clone https://github.com/dropeo/Shield-V2.git
+cd Shield-V2
+cp .env.example .env        # depois defina os seus valores
+docker compose up --build
+```
+
+Abra http://localhost:3000 e entre com `admin` e a `SEED_ADMIN_PASSWORD` que definiu.
+
+### Ligar integrações reais (opcional)
+
+| Variável | Exemplo | Notas |
+|---|---|---|
+| `VEEAM_URL` | `https://vbr.lab.local:9419` | REST API do Veeam B&R v12+; use uma conta só de leitura |
+| `VEEAM_USER` / `VEEAM_PASSWORD` | | |
+| `VEEAM_API_VERSION` | `1.2-rev0` | tem de corresponder à versão instalada |
+| `ZABBIX_URL` | `http://zabbix.lab.local` | Zabbix 7.x |
+| `ZABBIX_TOKEN` | | Users → API tokens |
+| `BACKUP_LAB_MODE` | `true` | `false` esconde os dados de laboratório quando nada está ligado |
+
+## Testes
+
+- **Backend:** `cd backend && mvn verify` corre 57 testes, unitários e de integração (MockMvc + H2).
+  - Cobrem o teste de restore e o seu RBAC, as regras de estado das integrações, a deteção, a autenticação e o scanner.
+- **Automação:** 4 testes da verificação de backups: `cd automation/python && python -m pytest`.
+- **CI:** o GitHub Actions compila e testa o backend e o frontend em cada push.
+
+## Limitações conhecidas
+
+- Os clientes Veeam e Zabbix usam os endpoints documentados, mas **ainda não foram executados contra servidores reais**. Não há nenhum no laboratório, por isso a demo usa dados de laboratório identificados como tal.
+- O teste de restore online é um restore lógico ao nível da tabela. O restore da base de dados inteira corre localmente com o script PowerShell.
+- Os módulos de IA ainda não foram construídos.
+
+## Roadmap
+
+- [x] Layout com sidebar, visão geral SOC, tema escuro
+- [x] API online (Render + Neon) com login
+- [x] Backup Management (REST do Veeam, modo laboratório)
+- [x] Monitorização de infraestrutura (API do Zabbix, modo laboratório)
+- [x] Disaster Recovery com testes reais cronometrados
+- [x] Scripts de automação (PowerShell, Python)
+- [ ] Deteção de ameaças com IA (FastAPI + PyTorch) e relatórios (Ollama + LangChain)
+- [ ] Scans OWASP ZAP no CI
+- [ ] Agente Windows em C# para métricas
+
+## Autor
+
+**João Pedro de Oliveira** · Porto, Portugal
+[Portfólio](https://dropedev.vercel.app) · [LinkedIn](https://www.linkedin.com/in/dropedev) · [GitHub](https://github.com/dropeo)
