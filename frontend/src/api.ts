@@ -168,3 +168,16 @@ export interface ScanResult {
 
 export const scanSite = (url: string, authorized: boolean) =>
   request<ScanResult>("/api/scanner/scan", { method: "POST", body: JSON.stringify({ url, authorized, lang: getLang() }) });
+
+// Backup Management (Veeam or labelled lab data), see backend com.cybershield.backup
+export type BackupStatus = "CONNECTED" | "DISCONNECTED" | "SIMULATION" | "ERROR";
+export interface BackupJob {
+  name: string; workload: string | null; platform: string | null; method: string | null; repository: string | null;
+  lastResult: "SUCCESS" | "WARNING" | "FAILED" | "NONE"; lastRun: string | null; lastSuccess: string | null; nextRun: string | null;
+  durationSec: number | null; sizeGb: number | null; retention: number | null; rpoHours: number | null;
+}
+export interface BackupOverview {
+  source: string; status: BackupStatus; message: string | null; checkedAt: string;
+  jobs: BackupJob[]; success: number; warning: number; failed: number; rpoBreaches: number;
+}
+export const getBackup = () => request<BackupOverview>("/api/backup");

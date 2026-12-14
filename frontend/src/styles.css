@@ -196,3 +196,13 @@ td code, li code { word-break: break-all; }
 .login-wrap { position: relative; }
 .login-lang { position: absolute; top: 18px; right: 22px; }
 @media (hover: hover) and (pointer: fine) { .lang-switch button:hover { opacity: 1; background: none; } }
+
+/* Backup page */
+.donut-row { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.donut { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; }
+.donut::after { content: attr(data-total); width: 108px; height: 108px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; font: 500 2rem var(--serif); }
+.legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; }
+.res { font-weight: 600; font-size: .8rem; }
+.res.SUCCESS { color: var(--ok); } .res.WARNING { color: var(--medium); } .res.FAILED { color: var(--critical); } .res.NONE { color: var(--muted); }
+.rpo-bad { color: var(--critical); font-weight: 600; }

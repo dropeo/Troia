@@ -31,7 +31,7 @@ export const PAGES: PageDef[] = [
     descPt: "Classificação de eventos por um modelo treinado e avaliado.", descEn: "Event classification by a trained, evaluated model." },
   { id: "infra", icon: "server", pt: "Infraestrutura", en: "Infrastructure", phase: 4, integration: "Zabbix",
     descPt: "CPU, memória, disco e disponibilidade de servidores Linux e Windows.", descEn: "CPU, memory, disk and uptime of Linux and Windows servers." },
-  { id: "backup", icon: "database", pt: "Backup", en: "Backup Management", phase: 5, integration: "Veeam B&R",
+  { id: "backup", icon: "database", pt: "Backup", en: "Backup Management", phase: 1, integration: "Veeam B&R",
     descPt: "Tarefas, histórico, retenção, RPO e RTO.", descEn: "Jobs, history, retention, RPO and RTO." },
   { id: "dr", icon: "refresh", pt: "Disaster Recovery", en: "Disaster Recovery", phase: 6,
     descPt: "Planos, cenários e testes de recuperação medidos.", descEn: "Plans, scenarios and measured recovery tests." },
