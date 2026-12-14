@@ -15,6 +15,7 @@ const LogAnalyzer = lazy(() => import("./components/LogAnalyzer"));
 // Pages that already work in phase 1; the others render <Planned/> until their phase lands.
 const Backup = lazy(() => import("./components/Backup"));
 const DisasterRecovery = lazy(() => import("./components/DisasterRecovery"));
+const Infrastructure = lazy(() => import("./components/Infrastructure"));
 const Planned = lazy(() => import("./components/Planned"));
 export default function App() {
   const lang = useLang();
@@ -81,6 +82,7 @@ export default function App() {
             )}
             {page === "testing" && <Scanner />}
             {page === "backup" && <Backup />}
+            {page === "infra" && <Infrastructure />}
             {page === "dr" && <DisasterRecovery role={session.role} />}
             {current.phase > 1 && <Planned page={current} />}
           </Suspense>

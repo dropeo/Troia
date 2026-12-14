@@ -1,5 +1,6 @@
 package com.cybershield.backup;
 
+import com.cybershield.integration.IntegrationStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,17 +32,17 @@ public class BackupService {
     public BackupOverview overview() {
         if (veeam != null) {
             try {
-                return BackupOverview.of(veeam.name(), BackupStatus.CONNECTED, null, veeam.jobs());
+                return BackupOverview.of(veeam.name(), IntegrationStatus.CONNECTED, null, veeam.jobs());
             } catch (RuntimeException e) {
                 // Details go to the log only; the client gets a generic message, never a stack trace
                 log.warn("Veeam unreachable: {}", e.toString());
-                return BackupOverview.of(veeam.name(), BackupStatus.ERROR, "Veeam server unreachable", List.of());
+                return BackupOverview.of(veeam.name(), IntegrationStatus.ERROR, "Veeam server unreachable", List.of());
             }
         }
         if (labMode) {
             var lab = new LabBackupProvider();
-            return BackupOverview.of(lab.name(), BackupStatus.SIMULATION, "No Veeam server configured: showing lab data", lab.jobs());
+            return BackupOverview.of(lab.name(), IntegrationStatus.SIMULATION, "No Veeam server configured: showing lab data", lab.jobs());
         }
-        return BackupOverview.of("Veeam Backup & Replication", BackupStatus.DISCONNECTED, "Set VEEAM_URL to connect", List.of());
+        return BackupOverview.of("Veeam Backup & Replication", IntegrationStatus.DISCONNECTED, "Set VEEAM_URL to connect", List.of());
     }
 }

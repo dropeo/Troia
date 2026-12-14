@@ -234,3 +234,13 @@ td code, li code { word-break: break-all; }
 .scenario { border: 1px solid var(--border); border-radius: 8px; padding: 14px; background: var(--panel-2); }
 .scenario ol { margin: 8px 0 0; padding-left: 18px; font-size: .85rem; color: var(--muted); }
 .pass { color: var(--ok); font-weight: 600; } .fail { color: var(--critical); font-weight: 600; }
+
+/* Infrastructure: honeycomb of hosts + usage meters */
+.hexes { display: flex; flex-wrap: wrap; gap: 6px; }
+.hex { width: 74px; height: 64px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); display: grid; place-items: center; font-size: .72rem; font-weight: 600; color: #04201b; text-align: center; }
+.hex.ok { background: var(--primary); } .hex.warn { background: var(--medium); } .hex.down { background: var(--critical); color: #fff; }
+.meter { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.meter .track { flex: 1; height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.meter .track span { display: block; height: 100%; }
+.svc { font-size: .78rem; margin-right: 8px; white-space: nowrap; }
+.svc.up { color: var(--ok); } .svc.down { color: var(--critical); }

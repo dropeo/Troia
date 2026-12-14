@@ -34,5 +34,9 @@ app:
     api-version: ${VEEAM_API_VERSION:1.2-rev0}
     user: ${VEEAM_USER:}
     password: ${VEEAM_PASSWORD:}
+  zabbix:
+    # Empty = not configured. Example: http://zabbix.lab.local (API token from Users > API tokens)
+    url: ${ZABBIX_URL:}
+    token: ${ZABBIX_TOKEN:}
   backup:
     lab-mode: ${BACKUP_LAB_MODE:true}   # show labelled lab data when no Veeam is configured

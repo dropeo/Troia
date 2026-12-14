@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { locale, td, tr } from "../i18n";
-import { Alert, BackupOverview, SecurityEvent, Severity, Summary, getAlerts, getBackup, getEvents, getSummary, resolveAlert } from "../api";
+import { Alert, BackupOverview, IntegrationStatus, getInfra, SecurityEvent, Severity, Summary, getAlerts, getBackup, getEvents, getSummary, resolveAlert } from "../api";
 import Donut from "./Donut";
 import { Icon } from "./Icon";
 import { PAGES, PageId } from "../pages";
@@ -37,7 +37,11 @@ export default function Dashboard({ onOpen }: { onOpen?: (id: PageId) => void })
   const [backup, setBackup] = useState<BackupOverview | null>(null);
 
   // Backup state changes slowly: read once, not on the 3-second refresh
-  useEffect(() => { getBackup().then(setBackup).catch(() => setBackup(null)); }, []);
+  const [infra, setInfra] = useState<IntegrationStatus | null>(null);
+  useEffect(() => {
+    getBackup().then(setBackup).catch(() => setBackup(null));
+    getInfra().then((i) => setInfra(i.status)).catch(() => setInfra(null));
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -173,7 +177,8 @@ export default function Dashboard({ onOpen }: { onOpen?: (id: PageId) => void })
         <div className="modules">
           {PAGES.filter((p) => p.id !== "overview").map((p) => {
             // Honest status per module: live, lab simulation, or not built yet
-            const [cls, label] = p.id === "backup" && backup ? [PILL[backup.status], backup.status === "SIMULATION" ? "Simulation" : backup.status]
+            const integration = p.id === "backup" ? backup?.status : p.id === "infra" ? infra : null;
+            const [cls, label] = integration ? [PILL[integration], integration === "SIMULATION" ? "Simulation" : integration]
               : p.phase === 1 ? ["on", tr("Ativo", "Active")] : ["off", `${tr("Fase", "Phase")} ${p.phase}`];
             return (
               <button key={p.id} className="module" onClick={() => onOpen?.(p.id)}>
