@@ -38,3 +38,28 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node --check api/scanner/scan.js
+
+  ai-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  automation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: automation/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest==8.3.4 && python -m pytest -q

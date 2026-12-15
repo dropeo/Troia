@@ -1,0 +1,78 @@
+{
+  "trainedOn": "2026-12-14",
+  "trainSamples": 3000,
+  "testSamples": 1000,
+  "testSet": "held-out templates never seen in training (synthetic data)",
+  "labels": [
+    "benign",
+    "sqli",
+    "xss",
+    "traversal",
+    "cmdi"
+  ],
+  "accuracy": 0.889,
+  "perClass": {
+    "benign": {
+      "precision": 0.643,
+      "recall": 1.0,
+      "f1": 0.783
+    },
+    "sqli": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "xss": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "traversal": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "cmdi": {
+      "precision": 1.0,
+      "recall": 0.445,
+      "f1": 0.616
+    }
+  },
+  "confusionMatrix": [
+    [
+      200,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      200,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      200,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      200,
+      0
+    ],
+    [
+      111,
+      0,
+      0,
+      0,
+      89
+    ]
+  ]
+}

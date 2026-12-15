@@ -23,7 +23,8 @@ public class AuthController {
 
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
-        return authService.login(request, http.getRemoteAddr());
+        // Real client IP (behind Vercel/Render getRemoteAddr is the proxy, which would lock the account for everyone)
+        return authService.login(request, com.cybershield.config.RateLimitFilter.clientIp(http));
     }
 
     /** Utilizador autenticado atual. */

@@ -26,7 +26,8 @@ The API runs on a free plan that sleeps after 15 minutes idle, so the first sign
 | **Disaster Recovery** | ✅ Working · real tests | Timed restore test in PostgreSQL with SHA-256 integrity check, RTO vs target, history, five runbooks |
 | **Automation** | ✅ Working | PowerShell full backup + restore verification, Python backup health check for schedulers/monitoring |
 | **Security Testing** | ✅ Working | HTTP security header and TLS scanner; OWASP ZAP scans planned |
-| AI Intelligence / Threat Detection | 🗓️ Planned | FastAPI + PyTorch classifier and local LLM reports (Ollama + LangChain) |
+| **Threat Detection** | ✅ Working | PyTorch classifier (FastAPI service) for HTTP requests: class, risk score, evidence, and the published evaluation with its weak spots ([model card](ai-service/README.md)) |
+| **AI Intelligence** | ✅ Local only | Incident reports from live platform data, written by a local LLM (Ollama + LangChain). Online it says the LLM is not available |
 | Reports / Settings | 🗓️ Planned | |
 
 **Honesty rule.** Each integration shows where its data comes from: `CONNECTED`, `DISCONNECTED`, `SIMULATION` or `ERROR`.
@@ -57,6 +58,7 @@ flowchart LR
 - **Backend** (`backend/`): Spring Boot 3.5, Java 25. Packages by feature: `event`, `alert`, `detection`, `backup`, `infra`, `dr`, `scanner`, `auth`, `user`.
 - **Integrations** go through a provider interface (`BackupProvider`, `ZabbixClient`). Another product (Rubrik, Kasten…) can be added without touching the pages.
 - **Frontend** (`frontend/`): React 18, TypeScript, Vite. No UI framework. Charts use Recharts, and the donuts are plain CSS.
+- **AI service** (`ai-service/`): FastAPI + PyTorch, reached only through the API with a shared service key.
 - **Automation** (`automation/`): standalone scripts, see [automation/README.md](automation/README.md).
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DR.md](docs/DR.md).
@@ -84,6 +86,7 @@ When an admin clicks **Run real test**, the API does this in PostgreSQL:
 - **Secrets:** they live only in environment variables.
   - Locally they go in a git-ignored `.env` (see `.env.example`).
   - In production the `prod` profile has no default values, so the app refuses to start without its secrets.
+- **Rate limiting:** per client IP, for example 10 logins, 3 AI reports and 300 API calls a minute. Over the limit the API answers 429 with `Retry-After`. Accounts lock after 5 failed sign-ins.
 - **Error handling:** users never see a stack trace; the details go to the server log.
 - **Headers and runtime:** strict CSP and security headers on the web app; the API container runs as a non-root user.
 
@@ -113,16 +116,18 @@ Open http://localhost:3000 and sign in with `admin` and the `SEED_ADMIN_PASSWORD
 
 ## Tests
 
-- **Backend:** `cd backend && mvn verify` runs 57 tests, unit and integration (MockMvc + H2).
+- **Backend:** `cd backend && mvn verify` runs 60 tests, unit and integration (MockMvc + H2).
   - They cover the restore test and its RBAC, the integration status rules, detection, auth and the scanner.
+- **AI service:** 6 API tests (auth, classification, validation, no fake report without the LLM): `cd ai-service && python -m pytest`.
 - **Automation:** 4 tests for the backup check: `cd automation/python && python -m pytest`.
-- **CI:** GitHub Actions builds and tests the backend and frontend on every push.
+- **CI:** GitHub Actions builds and tests the backend, frontend, AI service and automation scripts on every push.
 
 ## Known limitations
 
 - The Veeam and Zabbix clients use the documented endpoints but have **not yet been run against real servers**. There is none in the lab, so the demo uses labelled lab data.
 - The online restore test is a table-level logical restore. The full database restore runs locally through the PowerShell script.
-- The AI modules are not built yet.
+- The threat classifier is trained on synthetic data. It reaches 88.9 % on unseen variants but misses about half of the new command-injection styles (see the model card).
+- The LLM reports need Ollama on a local machine; the free online hosting has no GPU or RAM for it.
 
 ## Roadmap
 
@@ -132,7 +137,8 @@ Open http://localhost:3000 and sign in with `admin` and the `SEED_ADMIN_PASSWORD
 - [x] Infrastructure Monitoring (Zabbix API, lab mode)
 - [x] Disaster Recovery with real timed tests
 - [x] Automation scripts (PowerShell, Python)
-- [ ] AI threat detection (FastAPI + PyTorch) and reports (Ollama + LangChain)
+- [x] AI threat detection (FastAPI + PyTorch) and local LLM reports (Ollama + LangChain)
+- [x] Rate limiting and free-tier resilience
 - [ ] OWASP ZAP scans in CI
 - [ ] C# Windows agent for metrics
 
