@@ -2,7 +2,7 @@
 
 **Security operations, backup monitoring and disaster recovery in one platform.**
 
-[![CI](https://github.com/dropeo/Shield-V2/actions/workflows/ci.yml/badge.svg)](https://github.com/dropeo/Shield-V2/actions/workflows/ci.yml)
+[![CI](https://github.com/dropeo/Troia/actions/workflows/ci.yml/badge.svg)](https://github.com/dropeo/Troia/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-25-orange) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6db33f) ![React](https://img.shields.io/badge/React-18-61dafb) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 
 🇧🇷 [Leia em português](README.pt-BR.md)
@@ -107,7 +107,7 @@ When an admin clicks **Run real test**, the API does this in PostgreSQL:
 Requires Docker Desktop.
 
 ```bash
-git clone https://github.com/dropeo/Shield-V2.git
+git clone https://github.com/dropeo/Troia.git
 cd Shield-V2
 cp .env.example .env        # then set your own values
 docker compose up --build

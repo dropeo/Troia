@@ -2,7 +2,7 @@
 
 **Operações de segurança, monitorização de backups e Disaster Recovery numa só plataforma.**
 
-[![CI](https://github.com/dropeo/Shield-V2/actions/workflows/ci.yml/badge.svg)](https://github.com/dropeo/Shield-V2/actions/workflows/ci.yml)
+[![CI](https://github.com/dropeo/Troia/actions/workflows/ci.yml/badge.svg)](https://github.com/dropeo/Troia/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-25-orange) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6db33f) ![React](https://img.shields.io/badge/React-18-61dafb) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 
 🇬🇧 [Read in English](README.md)
@@ -108,7 +108,7 @@ O `automation/powershell/Test-PostgresRestore.ps1` faz o mesmo ao nível da base
 Requer o Docker Desktop.
 
 ```bash
-git clone https://github.com/dropeo/Shield-V2.git
+git clone https://github.com/dropeo/Troia.git
 cd Shield-V2
 cp .env.example .env        # depois defina os seus valores
 docker compose up --build

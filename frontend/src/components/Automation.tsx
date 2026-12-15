@@ -7,7 +7,7 @@ import OpenIncidentButton from "./OpenIncidentButton";
 const PILL = { OK: "on", WARNING: "sim", CRITICAL: "err", UNKNOWN: "off" } as const;
 const size = (b: number | null) => (!b ? "—" : b >= 1_048_576 ? `${(b / 1_048_576).toFixed(1)} MB` : `${(b / 1024).toFixed(1)} KB`);
 
-const REPO = "https://github.com/dropeo/Shield-V2/tree/main/";
+const REPO = "https://github.com/dropeo/Troia/tree/main/";
 
 interface Script { path: string; lang: string; pt: string; en: string; run: string; exit: string; ci: boolean }
 
