@@ -66,8 +66,8 @@ The key is the same `AGENT_KEY` the C# agent uses; the API keeps 90 days of hist
 The free Veeam Agent has no REST API, and a cloud API cannot reach a home PC, so the protected machine
 pushes its own results. `Send-VeeamAgentRuns.ps1` reads the "job finished" events (ID 190) of the
 `Veeam Agent` event log, takes the duration from the matching "job started" event (110) and sends job,
-result, time and Veeam's one-line details. No file names or content leave the machine, and the user
-profile path is masked. Sending twice is safe: each event is stored once.
+result, time and Veeam's one-line details. No file names or content leave the machine, the user
+profile path is masked and the machine is sent under an alias (`-HostName`, default `PC-LAB`). Sending twice is safe: each event is stored once.
 
 ```powershell
 $env:SHIELD_URL = 'https://shield-v2-tau.vercel.app'; $env:SHIELD_AGENT_KEY = '<AGENT_KEY>'

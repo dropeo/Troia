@@ -6,7 +6,8 @@
   The free Veeam Agent has no REST API, so this script reads the "job finished" events (ID 190) from the
   Windows "Veeam Agent" event log and posts, for each one: job name, result (SUCCESS/WARNING/FAILED),
   finish time, duration (from the matching "job started" event 110) and Veeam's one-line details.
-  No file names or file content leave the machine; the user profile path is masked in the details.
+  No file names or file content leave the machine; the user profile path is masked in the details, and the
+  machine is reported under an alias (-HostName, default PC-LAB), never its real computer name.
   Sending again is safe: the API stores each event once (host + event RecordId).
   Needs SHIELD_URL and SHIELD_AGENT_KEY. -DryRun prints the JSON instead of sending it.
 
@@ -14,7 +15,7 @@
   $env:SHIELD_URL = 'https://shield-v2-tau.vercel.app'; $env:SHIELD_AGENT_KEY = '<AGENT_KEY from Render>'
   .\Send-VeeamAgentRuns.ps1 -Days 7
 #>
-param([ValidateRange(1, 90)][int]$Days = 7, [string]$HostName = $env:COMPUTERNAME, [switch]$DryRun)
+param([ValidateRange(1, 90)][int]$Days = 7, [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$')][string]$HostName = 'PC-LAB', [switch]$DryRun)
 
 $Log = 'Veeam Agent'
 
