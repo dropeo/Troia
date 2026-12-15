@@ -1,15 +1,13 @@
 package com.cybershield.agent;
 
+import com.cybershield.config.AgentKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.List;
 
 /**
@@ -31,21 +29,18 @@ public class AgentController {
             @NotNull @Size(max = 20) List<@Valid ServiceState> services) { }
 
     private final AgentReportRepository repository;
-    private final byte[] key;
+    private final AgentKey agentKey;
 
-    public AgentController(AgentReportRepository repository, @Value("${app.agent.key:}") String key) {
+    public AgentController(AgentReportRepository repository, AgentKey agentKey) {
         this.repository = repository;
-        this.key = key.getBytes(StandardCharsets.UTF_8);
+        this.agentKey = agentKey;
     }
 
     @PostMapping("/report")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     public void report(@RequestHeader(value = "X-Agent-Key", required = false) String given, @Valid @RequestBody ReportRequest req) {
-        if (key.length == 0) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Agent reporting is not enabled");
-        if (given == null || !MessageDigest.isEqual(key, given.getBytes(StandardCharsets.UTF_8))) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid agent key");
-        }
+        agentKey.check(given);
         AgentReport row = repository.findById(req.hostname()).orElse(null);
         if (row == null) {
             if (repository.count() >= MAX_HOSTS) throw new ResponseStatusException(HttpStatus.CONFLICT, "Host limit reached");
