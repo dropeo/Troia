@@ -2,6 +2,9 @@
 // built yet is shown as "planned" instead of being filled with made-up data.
 import type { IconName } from "./components/Icon";
 
+/** Window event that switches the page: dispatch it with the PageId as detail. */
+export const GO_EVENT = "cybershield:go";
+
 export type PageId =
   | "overview" | "incidents" | "security" | "ai" | "detection" | "infra" | "backup"
   | "dr" | "automation" | "testing" | "reports" | "settings";

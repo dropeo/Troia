@@ -4,7 +4,7 @@ import Login from "./components/Login";
 import { Icon } from "./components/Icon";
 import LangSwitch from "./components/LangSwitch";
 import { tr, useLang } from "./i18n";
-import { PAGES, PageId } from "./pages";
+import { GO_EVENT, PAGES, PageId } from "./pages";
 
 // Cada aba vira um chunk separado: o login abre sem baixar os gráficos
 const Dashboard = lazy(() => import("./components/Dashboard"));
@@ -30,6 +30,13 @@ export default function App() {
   const [session, setSession] = useState<LoginResponse | null>(loadSession());
   const [page, setPage] = useState<PageId>("overview");
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Lets a page link to another one (e.g. "View incident") without passing callbacks through every component
+  useEffect(() => {
+    const onGo = (e: Event) => { setPage((e as CustomEvent<PageId>).detail); setMenuOpen(false); };
+    window.addEventListener(GO_EVENT, onGo);
+    return () => window.removeEventListener(GO_EVENT, onGo);
+  }, []);
 
   function handleLogin(s: LoginResponse) {
     saveSession(s);
