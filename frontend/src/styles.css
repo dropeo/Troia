@@ -267,3 +267,15 @@ tr.selected td { background: rgba(25, 194, 166, .08); }
 .policy-form h4, .policy-form .wide { grid-column: 1 / -1; }
 .policy-form label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
 .policy-form label.check { flex-direction: row; align-items: center; gap: 6px; }
+
+/* Report: printable on white paper, without the app shell */
+.report h3 { margin: 0 0 10px; }
+@media print {
+  .sidebar, .topbar, .no-print { display: none !important; }
+  .shell, .main, .content { display: block !important; margin: 0 !important; padding: 0 !important; }
+  body, .report .card { background: #fff !important; color: #000 !important; box-shadow: none !important; border: 1px solid #ccc !important; }
+  .report .card { break-inside: avoid; margin-bottom: 10px; }
+  .report th, .report td, .report .muted, .report .kpi span, .report .kpi strong { color: #000 !important; }
+  .report .fail { color: #b00020 !important; }
+  .report .pass { color: #0a7a4b !important; }
+}

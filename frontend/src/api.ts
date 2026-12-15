@@ -254,3 +254,11 @@ export const getPolicies = () => request<BackupPolicy[]>("/api/backup/policies")
 export const updatePolicy = (id: number, p: PolicyUpdate) =>
   request<BackupPolicy>(`/api/backup/policies/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
 export const getChanges = () => request<Change[]>("/api/changes");
+
+// Access management (ADMIN only on the API)
+export interface AppUser { id: number; username: string; role: Role; enabled: boolean; createdAt: string }
+export const getUsers = () => request<AppUser[]>("/api/users");
+export const createUser = (username: string, password: string, role: Role) =>
+  request<AppUser>("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password, role }) });
+export const updateUser = (id: number, role: Role, enabled: boolean, reason: string) =>
+  request<AppUser>(`/api/users/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, enabled, reason }) });

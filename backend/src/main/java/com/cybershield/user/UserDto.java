@@ -1,7 +1,7 @@
 package com.cybershield.user;
 
-public record UserDto(Long id, String username, Role role, boolean enabled) {
+public record UserDto(Long id, String username, Role role, boolean enabled, java.time.Instant createdAt) {
     public static UserDto from(User u) {
-        return new UserDto(u.getId(), u.getUsername(), u.getRole(), u.isEnabled());
+        return new UserDto(u.getId(), u.getUsername(), u.getRole(), u.isEnabled(), u.getCreatedAt());
     }
 }
