@@ -244,3 +244,13 @@ td code, li code { word-break: break-all; }
 .meter .track span { display: block; height: 100%; }
 .svc { font-size: .78rem; margin-right: 8px; white-space: nowrap; }
 .svc.up { color: var(--ok); } .svc.down { color: var(--critical); }
+
+/* AI pages */
+.classify-form { display: flex; gap: 10px; flex-wrap: wrap; }
+.classify-form input { flex: 1; min-width: 240px; font-family: ui-monospace, Consolas, monospace; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.chip { font-size: .78rem; padding: 3px 10px; }
+.evidence code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; margin-right: 6px; }
+.cm td, .cm th { text-align: center; }
+.cm td.diag { color: var(--ok); font-weight: 700; }
+.report { white-space: pre-wrap; font-size: .9rem; line-height: 1.6; }

@@ -23,3 +23,25 @@ services:
         sync: false
       - key: SEED_ANALYST_PASSWORD
         sync: false
+      # Free instances cannot receive private-network traffic, so the API calls the AI service by its public URL
+      - key: AI_URL
+        value: https://shield-v2-ai.onrender.com
+      - key: AI_SERVICE_KEY
+        fromService:
+          type: web
+          name: shield-v2-ai
+          envVarKey: AI_SERVICE_KEY
+
+  # Python AI service (PyTorch classifier). No OLLAMA_URL here: the LLM only runs on a local machine.
+  - type: web
+    name: shield-v2-ai
+    runtime: docker
+    rootDir: ai-service
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: AI_SERVICE_KEY
+        generateValue: true
+      - key: PORT
+        value: "7860"

@@ -80,6 +80,9 @@ export async function login(username: string, password: string): Promise<LoginRe
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
   });
+  // Only 401 means wrong credentials; 429 and 5xx (API waking up on the free plan) get their own message
+  if (res.status === 429) throw new Error(getLang() === "pt" ? "Demasiadas tentativas. Aguarde um minuto." : "Too many attempts. Wait a minute.");
+  if (res.status >= 500) throw new Error(getLang() === "pt" ? "O servidor está a arrancar, tente de novo em 30 s." : "The server is starting, try again in 30 s.");
   if (!res.ok) throw new Error(td("Credenciais inválidas"));
   return res.json();
 }
@@ -200,3 +203,19 @@ export interface HostMetrics {
 export interface InfraProblem { host: string; severity: string; name: string; since: string }
 export interface InfraOverview { source: string; status: IntegrationStatus; message: string | null; checkedAt: string; hosts: HostMetrics[]; problems: InfraProblem[] }
 export const getInfra = () => request<InfraOverview>("/api/infra");
+
+// AI service (ai-service/, reached through the Spring API)
+export interface Classification {
+  label: string; confidence: number; severity: string; riskScore: number; probabilities: Record<string, number>; evidence: string[];
+}
+export interface ModelMetrics {
+  trainedOn: string; trainSamples: number; testSamples: number; testSet: string; accuracy: number; labels: string[];
+  perClass: Record<string, { precision: number; recall: number; f1: number }>; confusionMatrix: number[][];
+}
+export const getAiStatus = () => request<{ status: IntegrationStatus; llm?: string; model?: string | null }>("/api/ai/status");
+export const getAiMetrics = () => request<ModelMetrics>("/api/ai/metrics");
+export const classify = (req: string) =>
+  request<Classification>("/api/ai/classify", { method: "POST", body: JSON.stringify({ request: req }), headers: { "Content-Type": "application/json" } });
+export const aiReport = (title: string, context: string) =>
+  // The local LLM needs 1-2 minutes on CPU, so this call gets a longer timeout than the default 20 s
+  request<{ model: string; report: string }>("/api/ai/report", { signal: AbortSignal.timeout(200_000), method: "POST", body: JSON.stringify({ title, context }), headers: { "Content-Type": "application/json" } });

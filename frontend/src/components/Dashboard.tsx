@@ -57,7 +57,8 @@ export default function Dashboard({ onOpen }: { onOpen?: (id: PageId) => void })
 
   useEffect(() => {
     load();
-    const id = setInterval(load, 3000); // atualiza sozinho de 3 em 3 segundos
+    // Refresh every 15 s, and only while the tab is visible: keeps the free-tier API well under its rate limit
+    const id = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15_000);
     return () => clearInterval(id);
   }, [load]);
 

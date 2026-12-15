@@ -26,7 +26,8 @@ A API corre num plano gratuito que adormece após 15 minutos sem uso, por isso o
 | **Disaster Recovery** | ✅ Funciona · testes reais | Teste de restore cronometrado no PostgreSQL com verificação SHA-256, RTO medido vs alvo, histórico, cinco runbooks |
 | **Automação** | ✅ Funciona | PowerShell: backup completo + verificação do restore; Python: verificação de backups para agendadores e monitorização |
 | **Security Testing** | ✅ Funciona | Scanner de headers de segurança e TLS; scans OWASP ZAP planeados |
-| AI Intelligence / Threat Detection | 🗓️ Planeado | Classificador FastAPI + PyTorch e relatórios com LLM local (Ollama + LangChain) |
+| **Threat Detection** | ✅ Funciona | Classificador PyTorch (serviço FastAPI) para pedidos HTTP: classe, risco, evidência e a avaliação publicada com os pontos fracos ([model card](ai-service/README.md)) |
+| **AI Intelligence** | ✅ Só local | Relatórios de incidente a partir dos dados da plataforma, escritos por um LLM local (Ollama + LangChain). Online indica que o LLM não está disponível |
 | Relatórios / Configurações | 🗓️ Planeado | |
 
 **Regra de honestidade.** Cada integração mostra de onde vêm os dados: `CONNECTED`, `DISCONNECTED`, `SIMULATION` ou `ERROR`.
@@ -57,6 +58,7 @@ flowchart LR
 - **Backend** (`backend/`): Spring Boot 3.5, Java 25. Pacotes por funcionalidade: `event`, `alert`, `detection`, `backup`, `infra`, `dr`, `scanner`, `auth`, `user`.
 - **Integrações** passam por uma interface de provider (`BackupProvider`, `ZabbixClient`). Outro produto (Rubrik, Kasten…) pode ser adicionado sem mexer nas páginas.
 - **Frontend** (`frontend/`): React 18, TypeScript, Vite. Sem framework de UI. Os gráficos usam Recharts e os donuts são CSS puro.
+- **Serviço de IA** (`ai-service/`): FastAPI + PyTorch, acessível só através da API, com uma chave partilhada.
 - **Automação** (`automation/`): scripts independentes, ver [automation/README.md](automation/README.md).
 
 Mais: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DR.md](docs/DR.md).
@@ -84,6 +86,7 @@ O `automation/powershell/Test-PostgresRestore.ps1` faz o mesmo ao nível da base
 - **Segredos:** ficam só em variáveis de ambiente.
   - Localmente vão num `.env` ignorado pelo git (ver `.env.example`).
   - Em produção o perfil `prod` não tem valores por omissão, por isso a app recusa arrancar sem os segredos.
+- **Limite de pedidos:** por IP do cliente, por exemplo 10 logins, 3 relatórios de IA e 300 chamadas à API por minuto. Acima do limite a API responde 429 com `Retry-After`. As contas bloqueiam após 5 logins falhados.
 - **Erros:** o utilizador nunca vê stack traces; os detalhes ficam no log do servidor.
 - **Headers e execução:** CSP estrita e headers de segurança na app web; o contentor da API corre sem root.
 
@@ -113,16 +116,18 @@ Abra http://localhost:3000 e entre com `admin` e a `SEED_ADMIN_PASSWORD` que def
 
 ## Testes
 
-- **Backend:** `cd backend && mvn verify` corre 57 testes, unitários e de integração (MockMvc + H2).
+- **Backend:** `cd backend && mvn verify` corre 60 testes, unitários e de integração (MockMvc + H2).
   - Cobrem o teste de restore e o seu RBAC, as regras de estado das integrações, a deteção, a autenticação e o scanner.
+- **Serviço de IA:** 6 testes da API (autenticação, classificação, validação, nenhum relatório falso sem o LLM): `cd ai-service && python -m pytest`.
 - **Automação:** 4 testes da verificação de backups: `cd automation/python && python -m pytest`.
-- **CI:** o GitHub Actions compila e testa o backend e o frontend em cada push.
+- **CI:** o GitHub Actions compila e testa o backend, o frontend, o serviço de IA e os scripts de automação em cada push.
 
 ## Limitações conhecidas
 
 - Os clientes Veeam e Zabbix usam os endpoints documentados, mas **ainda não foram executados contra servidores reais**. Não há nenhum no laboratório, por isso a demo usa dados de laboratório identificados como tal.
 - O teste de restore online é um restore lógico ao nível da tabela. O restore da base de dados inteira corre localmente com o script PowerShell.
-- Os módulos de IA ainda não foram construídos.
+- O classificador foi treinado com dados sintéticos. Acerta 88,9% em variantes novas, mas falha cerca de metade das injeções de comando novas (ver o model card).
+- Os relatórios com LLM precisam do Ollama numa máquina local; o alojamento online gratuito não tem GPU nem RAM para isso.
 
 ## Roadmap
 
@@ -132,7 +137,8 @@ Abra http://localhost:3000 e entre com `admin` e a `SEED_ADMIN_PASSWORD` que def
 - [x] Monitorização de infraestrutura (API do Zabbix, modo laboratório)
 - [x] Disaster Recovery com testes reais cronometrados
 - [x] Scripts de automação (PowerShell, Python)
-- [ ] Deteção de ameaças com IA (FastAPI + PyTorch) e relatórios (Ollama + LangChain)
+- [x] Deteção de ameaças com IA (FastAPI + PyTorch) e relatórios com LLM local (Ollama + LangChain)
+- [x] Limite de pedidos e resiliência no plano gratuito
 - [ ] Scans OWASP ZAP no CI
 - [ ] Agente Windows em C# para métricas
 

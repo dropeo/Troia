@@ -6,3 +6,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+
+app:
+  rate-limit:
+    factor: 1000   # RateLimitIntegrationTest sets it back to 1

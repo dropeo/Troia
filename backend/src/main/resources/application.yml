@@ -38,5 +38,9 @@ app:
     # Empty = not configured. Example: http://zabbix.lab.local (API token from Users > API tokens)
     url: ${ZABBIX_URL:}
     token: ${ZABBIX_TOKEN:}
+  ai:
+    # Python AI service (ai-service/). Empty = AI pages show DISCONNECTED
+    url: ${AI_URL:}
+    key: ${AI_SERVICE_KEY:}
   backup:
     lab-mode: ${BACKUP_LAB_MODE:true}   # show labelled lab data when no Veeam is configured
