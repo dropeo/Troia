@@ -31,6 +31,9 @@ services:
           type: web
           name: shield-v2-ai
           envVarKey: AI_SERVICE_KEY
+      # Key the C# agent sends in X-Agent-Key (copy it from the Render dashboard into SHIELD_AGENT_KEY)
+      - key: AGENT_KEY
+        generateValue: true
 
   # Python AI service (PyTorch classifier). No OLLAMA_URL here: the LLM only runs on a local machine.
   - type: web

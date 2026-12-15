@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <AssemblyName>shield-agent</AssemblyName>
+    <RootNamespace>ShieldAgent</RootNamespace>
+    <Nullable>disable</Nullable>
+    <!-- WebClient is kept so the same source also compiles with C# 5 inside Windows PowerShell -->
+    <NoWarn>SYSLIB0014</NoWarn>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
+</Project>

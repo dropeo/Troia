@@ -75,3 +75,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File automation/powershell/Test-BackupFiles.ps1
+
+  agent:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: dotnet build agent/ShieldAgent.csproj -c Release
+      # The same source must also compile in Windows PowerShell (C# 5) and produce a valid report
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File agent/Start-Agent.ps1 -DryRun | ConvertFrom-Json
+        shell: pwsh
