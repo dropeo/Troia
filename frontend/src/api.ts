@@ -74,17 +74,35 @@ export function saveSession(session: LoginResponse | null): void {
   }
 }
 
+// The free-plan API sleeps and takes up to ~60 s to wake: retry 5xx / network errors until this deadline, then give up
+const LOGIN_DEADLINE_MS = 90_000;
+const LOGIN_RETRY_MS = 3_000;
+
 export async function login(username: string, password: string): Promise<LoginResponse> {
-  const res = await http("/api/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
-  });
-  // Only 401 means wrong credentials; 429 and 5xx (API waking up on the free plan) get their own message
-  if (res.status === 429) throw new Error(getLang() === "pt" ? "Demasiadas tentativas. Aguarde um minuto." : "Too many attempts. Wait a minute.");
-  if (res.status >= 500) throw new Error(getLang() === "pt" ? "O servidor está a arrancar, tente de novo em 30 s." : "The server is starting, try again in 30 s.");
-  if (!res.ok) throw new Error(td("Credenciais inválidas"));
-  return res.json();
+  const deadline = Date.now() + LOGIN_DEADLINE_MS;
+  for (;;) {
+    let res: Response | null = null;
+    try {
+      res = await http("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+        signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
+      });
+    } catch {
+      /* network error or timeout: same as a 5xx, the API is still waking up */
+    }
+    if (res && res.status < 500) {
+      // Only 401 means wrong credentials; 429 gets its own message
+      if (res.status === 429) throw new Error(getLang() === "pt" ? "Demasiadas tentativas. Aguarde um minuto." : "Too many attempts. Wait a minute.");
+      if (!res.ok) throw new Error(td("Credenciais inválidas"));
+      return res.json();
+    }
+    if (Date.now() + LOGIN_RETRY_MS >= deadline) {
+      throw new Error(getLang() === "pt" ? "O servidor não respondeu. Tente de novo daqui a 1 minuto." : "The server did not answer. Try again in a minute.");
+    }
+    await new Promise((r) => setTimeout(r, LOGIN_RETRY_MS));
+  }
 }
 
 // O scanner espera até 8 s por cada URL; 20 s dá margem e evita pedidos pendurados para sempre
