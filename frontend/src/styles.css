@@ -279,3 +279,8 @@ tr.selected td { background: rgba(25, 194, 166, .08); }
   .report .fail { color: #b00020 !important; }
   .report .pass { color: #0a7a4b !important; }
 }
+
+/* Long commands wrap inside their card instead of overflowing */
+pre.cmd { white-space: pre-wrap; word-break: break-all; background: rgba(255,255,255,.04); padding: 6px 8px; border-radius: 6px; margin: 8px 0; }
+.checklist { list-style: none; padding: 0; }
+.checklist label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }

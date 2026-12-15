@@ -71,4 +71,20 @@ public class DrService {
             throw new IllegalStateException(e);
         }
     }
+
+    /**
+     * Records a tabletop / walkthrough exercise of a runbook. Nothing is restored, so it is stored as SIMULATED:
+     * the value is the measured time against the RTO and whether every step was completed.
+     */
+    public DrTest recordExercise(String scenarioId, long durationSec, int stepsDone, String notes, String user) {
+        DrScenario sc = DrScenario.CATALOG.stream().filter(x -> x.id().equals(scenarioId)).findFirst()
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Unknown scenario"));
+        int total = sc.runbook().size();
+        if (stepsDone < 0 || stepsDone > total) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid number of steps");
+        }
+        String details = "Exercise: " + stepsDone + "/" + total + " runbook steps completed" + (notes == null || notes.isBlank() ? "" : ". Notes: " + notes);
+        return repo.save(new DrTest(sc.name(), DrTest.Mode.SIMULATED, sc.targetRtoMin() * 60, durationSec * 1000, 0, 0,
+                stepsDone == total, user, details.length() > 500 ? details.substring(0, 500) : details));
+    }
 }

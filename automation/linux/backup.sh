@@ -11,10 +11,24 @@
 #                              *.sha256, level0.snar (state at the full), latest.snar (state at the last point)
 # Restore = full + the latest differential + the incrementals after it, each checked with SHA-256 first.
 # Exit codes: 0 ok, 1 usage, 2 checksum mismatch, 3 nothing to restore / no full yet.
+# Optional: with SHIELD_URL and SHIELD_AGENT_KEY set, every run (success or failure) is reported to
+# CyberShield's Automation Center. A reporting failure never changes the backup's own result.
 set -euo pipefail
 
+START=$(date +%s.%N); MODE=${1:-}; FILES=0; BYTES=0; MSG=""
+report() {
+  local code=$?
+  if [ -n "${SHIELD_URL:-}" ] && [ -n "${SHIELD_AGENT_KEY:-}" ] && [[ "$MODE" =~ ^(full|incremental|differential|restore)$ ]]; then
+    local dur; dur=$(echo "$(date +%s.%N) - $START" | bc 2>/dev/null || echo 0)
+    curl -s -m 10 -o /dev/null -X POST "${SHIELD_URL%/}/api/automation/runs" \
+      -H "Content-Type: application/json" -H "X-Agent-Key: $SHIELD_AGENT_KEY" \
+      -d "{\"host\":\"$(hostname -s)\",\"script\":\"backup.sh\",\"mode\":\"$MODE\",\"exitCode\":$code,\"files\":$FILES,\"bytes\":$BYTES,\"durationSec\":${dur:-0},\"message\":\"${MSG//\"/}\"}" || true
+  fi
+}
+trap report EXIT
+
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$REPO/backup.log"; }
-die() { echo "error: $2" >&2; exit "$1"; }
+die() { MSG=$2; echo "error: $2" >&2; exit "$1"; }
 
 backup() {
   local mode=$1 src=$2 keep=${3:-2} chain n archive snar
@@ -38,6 +52,7 @@ backup() {
   [ "$mode" = full ] && cp "$snar" "$chain/level0.snar"
   [ "$mode" = differential ] && rm -f "$snar"
   (cd "$chain" && sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256")
+  FILES=$(tar -tzf "$archive" | grep -vc '/$' || true); BYTES=$(stat -c%s "$archive"); MSG="$(basename "$chain")/$(basename "$archive")"
   log "$mode $(basename "$chain")/$(basename "$archive") $(du -h "$archive" | cut -f1)"
 
   # Retention: keep the newest KEEP_CHAINS chains (a chain is only useful complete, so it is deleted as a whole)
@@ -62,6 +77,7 @@ restore() {
   for p in "${points[@]}"; do
     tar --listed-incremental=/dev/null -xzf "$p" -C "$target"   # /dev/null: apply deletions recorded in the point
   done
+  FILES=$(find "$target" -type f | wc -l); MSG="restored from $(basename "$chain")"
   log "restore $(basename "$chain") -> $target using: $(for p in "${points[@]}"; do basename "$p"; done | tr '\n' ' ')"
 }
 

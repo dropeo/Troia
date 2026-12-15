@@ -46,3 +46,16 @@ python python/check_backups.py
 ```
 
 Example result of the restore test (local run, 1 000 rows): backup 0.45 s, restore + verification (RTO) 1.32 s, verified.
+
+## Reporting runs to CyberShield
+
+`backup.sh` and `Backup-Files.ps1` send the result of every run (success or failure) to the
+Automation Center when two variables are set on the server. A reporting failure never changes
+the backup's own exit code.
+
+```bash
+export SHIELD_URL=https://your-shield-api SHIELD_AGENT_KEY=<AGENT_KEY>
+./backup.sh incremental /srv/data /backup
+```
+
+The key is the same `AGENT_KEY` the C# agent uses; the API keeps 90 days of history.

@@ -1,5 +1,11 @@
-import { tr } from "../i18n";
+import { useCallback, useEffect, useState } from "react";
+import { AutomationRun, CheckResult, getRuns, runBackupCheck } from "../api";
+import { locale, td, tr } from "../i18n";
 import { Icon } from "./Icon";
+import OpenIncidentButton from "./OpenIncidentButton";
+
+const PILL = { OK: "on", WARNING: "sim", CRITICAL: "err", UNKNOWN: "off" } as const;
+const size = (b: number | null) => (!b ? "—" : b >= 1_048_576 ? `${(b / 1_048_576).toFixed(1)} MB` : `${(b / 1024).toFixed(1)} KB`);
 
 const REPO = "https://github.com/dropeo/Shield-V2/tree/main/";
 
@@ -31,8 +37,61 @@ const SCRIPTS: Script[] = [
 ];
 
 export default function Automation() {
+  const [runs, setRuns] = useState<AutomationRun[]>([]);
+  const [check, setCheck] = useState<CheckResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => { getRuns().then(setRuns).catch((e) => setError(td(e.message))); }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function verify() {
+    setBusy(true); setError(null);
+    try { setCheck(await runBackupCheck()); } catch (e) { setError(td((e as Error).message)); } finally { setBusy(false); }
+  }
+
   return (
     <>
+      {error && <p className="error">{error}</p>}
+      <section className="card">
+        <h3 className="panel-title"><Icon name="database" size={16} />{tr("Verificação de backups", "Backup check")}</h3>
+        <p className="muted small">{tr(
+          "Aplica as regras do check_backups.py ao estado atual dos backups: tarefa falhada ou RPO violado = CRITICAL, avisos = WARNING. É o mesmo resultado que o Zabbix ou o Agendador de Tarefas receberiam.",
+          "Applies the check_backups.py rules to the current backup state: failed job or RPO breach = CRITICAL, warnings = WARNING. The same result Zabbix or Task Scheduler would receive.")}</p>
+        <div className="row">
+          <button className="primary small" disabled={busy} onClick={verify}>{busy ? tr("A verificar…", "Checking…") : tr("Verificar backups agora", "Check backups now")}</button>
+          {check && <>
+            <span className={`status-pill ${PILL[check.status]}`}>{check.status} · exit {check.code}</span>
+            <code className="small">{check.message}</code>
+          </>}
+        </div>
+        {check && check.code === 2 && <OpenIncidentButton incident={{ title: `Backup check CRITICAL`, source: "BACKUP", sourceRef: "automation:backup-check", priority: "P2", description: check.message }} />}
+      </section>
+
+      <section className="card table-wrap">
+        <h3 className="panel-title"><Icon name="terminal" size={16} />{tr("Últimas execuções dos scripts", "Latest script runs")}</h3>
+        {runs.length === 0 ? (
+          <p className="muted small">{tr(
+            "Ainda sem execuções. Os scripts de backup enviam o resultado de cada execução quando SHIELD_URL e SHIELD_AGENT_KEY estão definidos no servidor.",
+            "No runs yet. The backup scripts report each run when SHIELD_URL and SHIELD_AGENT_KEY are set on the server.")}</p>
+        ) : (
+          <table>
+            <thead><tr><th>{tr("Data", "Date")}</th><th>Host</th><th>Script</th><th>{tr("Tipo", "Mode")}</th><th>{tr("Resultado", "Result")}</th><th>{tr("Ficheiros", "Files")}</th><th>{tr("Tamanho", "Size")}</th><th>{tr("Duração", "Duration")}</th><th>{tr("Detalhe", "Detail")}</th><th></th></tr></thead>
+            <tbody>
+              {runs.map((r) => (
+                <tr key={r.id}>
+                  <td>{new Date(r.at).toLocaleString(locale(), { dateStyle: "short", timeStyle: "short" })}</td><td>{r.host}</td><td>{r.script}</td><td>{r.mode}</td>
+                  <td className={r.success ? "pass" : "fail"}>{r.success ? "OK" : `exit ${r.exitCode}`}</td>
+                  <td>{r.files ?? "—"}</td><td>{size(r.bytes)}</td><td>{r.durationSec == null ? "—" : `${r.durationSec.toFixed(1)} s`}</td>
+                  <td className="small">{r.message ?? ""}</td>
+                  <td>{!r.success && <OpenIncidentButton incident={{ title: `${r.script} ${r.mode} failed on ${r.host}`, source: "BACKUP", sourceRef: `run:${r.id}`, priority: "P2", description: `exit ${r.exitCode}: ${r.message ?? ""}` }} />}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
       <div className="card">
         <p>{tr(
           "Scripts que um administrador agenda (Agendador de Tarefas, cron) ou chama a partir da monitorização. Correm nos servidores, não no browser: uma página web não deve poder executar comandos num servidor.",
@@ -42,10 +101,10 @@ export default function Automation() {
       <div className="scenarios">
         {SCRIPTS.map((s) => (
           <div key={s.path} className="scenario card">
-            <b><Icon name="terminal" size={14} /> {s.path.split("/").pop()}</b>
+            <b>{s.path.split("/").pop()}</b>
             <div className="muted small">{s.lang}{s.ci ? " · CI ✓" : ""}</div>
             <p>{tr(s.pt, s.en)}</p>
-            <pre className="small">{s.run}</pre>
+            <pre className="small cmd">{s.run}</pre>
             <div className="muted small">Exit: {s.exit}</div>
             <a className="small" href={REPO + s.path} target="_blank" rel="noreferrer">{tr("Ver código", "View code")} ↗</a>
           </div>

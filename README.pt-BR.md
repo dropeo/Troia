@@ -24,8 +24,8 @@ A API corre num plano gratuito que adormece após 15 minutos sem uso, por isso o
 | **Backup Management** | ✅ Funciona · dados de laboratório | Cliente REST do Veeam B&R só de leitura; resultado das tarefas, método completo/incremental/diferencial, retenção, cumprimento do RPO, repositórios |
 | **Incidentes** | ✅ Funciona | Ciclo de vida com SLA P1–P4: abrir (a partir de um problema de monitorização, de um backup falhado ou à mão), assumir, notas, escalar nível 1 → 2 → 3, resolver. Histórico completo e escala de prevenção (on-call) que decide quem recebe cada nível |
 | **Infraestrutura** | ✅ Funciona · dados reais + laboratório | O **agente C#** envia CPU, memória, disco, uptime e serviços reais de máquinas Windows (`CONNECTED`). Cliente JSON-RPC do Zabbix só de leitura; até haver servidor, servidores Linux e Windows de laboratório |
-| **Disaster Recovery** | ✅ Funciona · testes reais | Teste de restore cronometrado no PostgreSQL com verificação SHA-256, RTO medido vs alvo, histórico, cinco runbooks |
-| **Automação** | ✅ Funciona | Backup de ficheiros **completo, incremental e diferencial** em Linux (Bash + tar) e Windows (PowerShell) com SHA-256 e retenção; backup + verificação de restore do PostgreSQL; verificação de backups em Python. Tudo testado no CI em Linux e Windows |
+| **Disaster Recovery** | ✅ Funciona · testes reais | Teste de restore cronometrado no PostgreSQL com verificação SHA-256, RTO medido vs alvo, histórico, cinco runbooks; cada runbook pode ser feito como exercício cronometrado com checklist de passos (registado como SIMULATED) |
+| **Automação** | ✅ Funciona | Backup de ficheiros **completo, incremental e diferencial** em Linux (Bash + tar) e Windows (PowerShell) com SHA-256 e retenção; backup + verificação de restore do PostgreSQL; verificação de backups em Python. Tudo testado no CI em Linux e Windows. Cada execução dos scripts é enviada para a Central de Automação (host, ficheiros, tamanho, duração, código de saída) e a página corre a verificação de backups a pedido (OK/WARNING/CRITICAL). |
 | **Security Testing** | ✅ Funciona | Scanner de headers de segurança e TLS; scans OWASP ZAP planeados |
 | **Threat Detection** | ✅ Funciona | Classificador PyTorch (serviço FastAPI) para pedidos HTTP: classe, risco, evidência e a avaliação publicada com os pontos fracos ([model card](ai-service/README.md)) |
 | **AI Intelligence** | ✅ Só local | Relatórios de incidente a partir dos dados da plataforma, escritos por um LLM local (Ollama + LangChain). Online indica que o LLM não está disponível |
@@ -45,6 +45,10 @@ A demo só mostra um teste de Disaster Recovery como `REAL` depois de ele ter si
 | ![Backup](docs/img/backup.png) | ![Infraestrutura](docs/img/infrastructure.png) |
 | **Disaster Recovery** | **Login** |
 | ![Disaster Recovery](docs/img/disaster-recovery.png) | ![Login](docs/img/login.jpg) |
+| **Incidentes** | **Central de Automação** |
+| ![Incidentes](docs/img/incidents.png) | ![Central de Automação](docs/img/automation.png) |
+| **Políticas de backup** | **Relatórios** |
+| ![Políticas de backup](docs/img/policies.png) | ![Relatórios](docs/img/reports.png) |
 
 ## Arquitetura
 
@@ -125,7 +129,7 @@ Abra http://localhost:3000 e entre com `admin` e a `SEED_ADMIN_PASSWORD` que def
 
 ## Testes
 
-- **Backend:** `cd backend && mvn verify` corre 69 testes, unitários e de integração (MockMvc + H2).
+- **Backend:** `cd backend && mvn verify` corre 72 testes, unitários e de integração (MockMvc + H2).
   - Cobrem o teste de restore e o seu RBAC, incidentes e escalamento, políticas e registo de alterações, alterações de acesso que cortam sessões abertas, o endpoint do agente, o limite de pedidos, as regras de estado das integrações, a deteção, a autenticação e o scanner.
 - **Serviço de IA:** 6 testes da API (autenticação, classificação, validação, nenhum relatório falso sem o LLM): `cd ai-service && python -m pytest`.
 - **Automação:** 4 testes da verificação de backups (`python -m pytest`) e autotestes dos scripts de backup: completo → incremental → diferencial → restore idêntico à origem, ponto corrompido detetado, retenção (`linux/test_backup.sh`, `powershell/Test-BackupFiles.ps1`).

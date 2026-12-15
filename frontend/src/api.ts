@@ -262,3 +262,11 @@ export const createUser = (username: string, password: string, role: Role) =>
   request<AppUser>("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password, role }) });
 export const updateUser = (id: number, role: Role, enabled: boolean, reason: string) =>
   request<AppUser>(`/api/users/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, enabled, reason }) });
+
+// Automation Center: runs reported by the scripts, and the backup check (Nagios-style codes)
+export interface AutomationRun { id: number; host: string; script: string; mode: string; exitCode: number; success: boolean; files: number | null; bytes: number | null; durationSec: number | null; message: string | null; at: string }
+export interface CheckResult { code: number; status: "OK" | "WARNING" | "CRITICAL" | "UNKNOWN"; message: string; checkedAt: string }
+export const getRuns = () => request<AutomationRun[]>("/api/automation/runs");
+export const runBackupCheck = () => request<CheckResult>("/api/automation/backup-check", { method: "POST" });
+export const recordExercise = (scenarioId: string, durationSec: number, stepsDone: number, notes: string) =>
+  request<DrTest>("/api/dr/exercise", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenarioId, durationSec, stepsDone, notes }) });
