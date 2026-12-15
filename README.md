@@ -21,14 +21,17 @@ The API runs on a free plan that sleeps after 15 minutes idle, so the first sign
 | Module | Status | What is real |
 |---|---|---|
 | **Security Center** | ✅ Working | Event ingestion, rule-based detection (brute force, traffic spikes, suspicious access), alerts with resolve workflow, attack simulator, access-log analyzer |
-| **Backup Management** | ✅ Working · lab data | Read-only Veeam B&R REST client; job results, full/incremental/differential method, retention, RPO compliance, repositories |
-| **Infrastructure** | ✅ Working · lab data | Read-only Zabbix JSON-RPC client; Linux and Windows hosts, CPU/memory/disk, services, active problems |
+| **Backup Management** | ✅ Working · lab data | Read-only Veeam B&R REST client; job results, full/incremental/differential method, retention, RPO compliance, repositories. **Editable backup policies** (method, schedule, retention, RPO, immutable copy) with a warning when a schedule cannot meet its RPO |
+| **Incidents** | ✅ Working | Incident lifecycle with P1–P4 SLA: open (from a monitoring problem, a failed backup or by hand), acknowledge, notes, escalate level 1 → 2 → 3, resolve. Full timeline and an on-call rota that decides who receives each level |
+| **Infrastructure** | ✅ Working · real + lab data | **C# agent** sends the real CPU, memory, disk, uptime and services of Windows machines (`CONNECTED`). Read-only Zabbix JSON-RPC client; until a server is connected, Linux and Windows lab hosts |
 | **Disaster Recovery** | ✅ Working · real tests | Timed restore test in PostgreSQL with SHA-256 integrity check, RTO vs target, history, five runbooks |
-| **Automation** | ✅ Working | PowerShell full backup + restore verification, Python backup health check for schedulers/monitoring |
+| **Automation** | ✅ Working | **Full, incremental and differential** file backup for Linux (Bash + tar) and Windows (PowerShell) with SHA-256 and retention; PostgreSQL backup + restore verification; Python backup health check. All tested in CI on Linux and Windows |
 | **Security Testing** | ✅ Working | HTTP security header and TLS scanner; OWASP ZAP scans planned |
 | **Threat Detection** | ✅ Working | PyTorch classifier (FastAPI service) for HTTP requests: class, risk score, evidence, and the published evaluation with its weak spots ([model card](ai-service/README.md)) |
 | **AI Intelligence** | ✅ Local only | Incident reports from live platform data, written by a local LLM (Ollama + LangChain). Online it says the LLM is not available |
-| Reports / Settings | 🗓️ Planned | |
+| **Reports** | ✅ Working | 30-day operations report: success rate, RPO breaches, incidents and mean time to resolve, restore tests, changes, findings. Print or save as PDF |
+| **Access** | ✅ Working | Users and roles; enabling, disabling and role changes need a reason and take effect at once, even on open sessions |
+| **Change log** | ✅ Working | Every change to policies, on-call and access: who, when, before, after and why. No endpoint can edit or delete it |
 
 **Honesty rule.** Each integration shows where its data comes from: `CONNECTED`, `DISCONNECTED`, `SIMULATION` or `ERROR`.
 Without a Veeam or Zabbix server the platform shows lab data labelled **Simulation Mode**. If a configured server is unreachable, it shows `ERROR` and no data, never lab data in its place.
@@ -53,12 +56,16 @@ flowchart LR
   A -. "JSON-RPC, read-only" .-> Z[Zabbix API]
   S[PowerShell / Python scripts] --> DB
   S --> A
+  G[C# agent<br/>Windows] -- "X-Agent-Key" --> A
+  A -- "service key" --> AI[AI service<br/>FastAPI + PyTorch]
+  AI -. "local only" .-> O[Ollama LLM]
 ```
 
-- **Backend** (`backend/`): Spring Boot 3.5, Java 25. Packages by feature: `event`, `alert`, `detection`, `backup`, `infra`, `dr`, `scanner`, `auth`, `user`.
+- **Backend** (`backend/`): Spring Boot 3.5, Java 25. Packages by feature: `event`, `alert`, `detection`, `incident`, `backup`, `infra`, `agent`, `dr`, `audit`, `ai`, `scanner`, `auth`, `user`.
 - **Integrations** go through a provider interface (`BackupProvider`, `ZabbixClient`). Another product (Rubrik, Kasten…) can be added without touching the pages.
 - **Frontend** (`frontend/`): React 18, TypeScript, Vite. No UI framework. Charts use Recharts, and the donuts are plain CSS.
 - **AI service** (`ai-service/`): FastAPI + PyTorch, reached only through the API with a shared service key.
+- **C# agent** (`agent/`): Windows metrics collector, see [agent/README.md](agent/README.md).
 - **Automation** (`automation/`): standalone scripts, see [automation/README.md](automation/README.md).
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DR.md](docs/DR.md).
@@ -79,8 +86,9 @@ When an admin clicks **Run real test**, the API does this in PostgreSQL:
 
 - **Authentication:** JWT with BCrypt password hashing.
 - **Roles:**
-  - `ADMIN` can run restore tests and manage users;
-  - `ANALYST` is read-only for integrations.
+  - `ADMIN` runs restore tests and changes policies, the on-call rota and access;
+  - `ANALYST` follows and resolves incidents and cannot change configuration.
+- **Change control:** every configuration change asks for a reason and is written to the change log in the same transaction.
 - **Restore safeguards:** restores require the ADMIN role, an explicit `confirm=true` and a confirmation dialog, and every run is recorded.
 - **Integrations are read-only.** No endpoint can start, stop or restore a Veeam job.
 - **Secrets:** they live only in environment variables.
@@ -116,11 +124,12 @@ Open http://localhost:3000 and sign in with `admin` and the `SEED_ADMIN_PASSWORD
 
 ## Tests
 
-- **Backend:** `cd backend && mvn verify` runs 60 tests, unit and integration (MockMvc + H2).
-  - They cover the restore test and its RBAC, the integration status rules, detection, auth and the scanner.
+- **Backend:** `cd backend && mvn verify` runs 69 tests, unit and integration (MockMvc + H2).
+  - They cover the restore test and its RBAC, incidents and escalation, policies and the change log, access changes cutting open sessions, the agent endpoint, rate limiting, the integration status rules, detection, auth and the scanner.
 - **AI service:** 6 API tests (auth, classification, validation, no fake report without the LLM): `cd ai-service && python -m pytest`.
-- **Automation:** 4 tests for the backup check: `cd automation/python && python -m pytest`.
-- **CI:** GitHub Actions builds and tests the backend, frontend, AI service and automation scripts on every push.
+- **Automation:** 4 tests for the backup check (`python -m pytest`), plus self-tests of the backup scripts: full → incremental → differential → restore identical to the source, a corrupted point detected, retention (`linux/test_backup.sh`, `powershell/Test-BackupFiles.ps1`).
+- **C# agent:** built with .NET 8 and also compiled in Windows PowerShell, producing a valid report.
+- **CI:** GitHub Actions builds and tests the backend, frontend, AI service, C# agent and scripts on every push, on Linux and Windows runners.
 
 ## Known limitations
 
@@ -139,8 +148,13 @@ Open http://localhost:3000 and sign in with `admin` and the `SEED_ADMIN_PASSWORD
 - [x] Automation scripts (PowerShell, Python)
 - [x] AI threat detection (FastAPI + PyTorch) and local LLM reports (Ollama + LangChain)
 - [x] Rate limiting and free-tier resilience
+- [x] Incidents with escalation and on-call rota
+- [x] Editable backup policies, change log, access management
+- [x] Full / incremental / differential backup scripts for Linux and Windows
+- [x] C# Windows agent for real metrics
+- [x] Operations report (PDF)
 - [ ] OWASP ZAP scans in CI
-- [ ] C# Windows agent for metrics
+- [ ] Read Veeam Agent results from the Windows event log
 
 ## Author
 
