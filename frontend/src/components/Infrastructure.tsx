@@ -25,7 +25,13 @@ const health = (h: HostMetrics) =>
 export default function Infrastructure() {
   const [data, setData] = useState<InfraOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { getInfra().then(setData).catch((e) => setError(td(e.message))); }, []);
+  // Refresh every 30 s while the tab is visible, so the agent's real readings move on screen
+  useEffect(() => {
+    const load = () => { if (!document.hidden) getInfra().then(setData).catch((e) => setError(td(e.message))); };
+    load();
+    const t = setInterval(load, 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   if (error) return <div className="card error">{error}</div>;
   if (!data) return <div className="card muted">{tr("A carregar…", "Loading…")}</div>;
@@ -34,6 +40,31 @@ export default function Infrastructure() {
 
   return (
     <>
+      <section className="card table-wrap">
+        <span className={`status-pill ${data.agents.length ? "on" : "off"}`}>{data.agents.length ? "CONNECTED" : "DISCONNECTED"}</span>
+        <h2>{tr("Máquinas reais (agente C#)", "Real machines (C# agent)")}</h2>
+        {data.agents.length === 0 ? (
+          <p className="muted small">{tr("Nenhum agente ligado. Corra agent/Start-Agent.ps1 num PC Windows para ver dados reais aqui.",
+            "No agent connected. Run agent/Start-Agent.ps1 on a Windows PC to see real data here.")}</p>
+        ) : (
+          <table>
+            <thead><tr><th>Host</th><th>{tr("Sistema", "OS")}</th><th>{tr("Estado", "Status")}</th><th>CPU</th><th>{tr("Memória", "Memory")}</th><th>{tr("Disco do sistema", "System disk")}</th><th>Uptime</th><th>{tr("Serviços", "Services")}</th><th>{tr("Último envio", "Last report")}</th></tr></thead>
+            <tbody>
+              {data.agents.map(({ metrics: h, uptimeHours, lastSeen, stale }) => (
+                <tr key={h.name}>
+                  <td><b>{h.name}</b><div className="muted small">{h.ip ?? ""}</div></td><td className="small">{h.os}</td>
+                  <td className={stale ? "fail" : "pass"}>{stale ? tr("Sem dados", "No data") : tr("Online", "Online")}</td>
+                  <td><Meter value={h.cpuPct} /></td><td><Meter value={h.memPct} /></td><td><Meter value={h.diskPct} /></td>
+                  <td>{uptimeHours == null ? "—" : uptimeHours >= 48 ? `${(uptimeHours / 24).toFixed(1)} d` : `${uptimeHours.toFixed(1)} h`}</td>
+                  <td>{h.services.map((s) => <span key={s.name} className={`svc ${s.running ? "up" : "down"}`}>{s.running ? "●" : "○"} {s.name}</span>)}</td>
+                  <td className="small">{new Date(lastSeen).toLocaleTimeString(locale())}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
       <div className="card">
         <span className={`status-pill ${PILL[data.status]}`}>{data.status === "SIMULATION" ? "Simulation Mode" : data.status}</span>
         <h2>{data.source}</h2>

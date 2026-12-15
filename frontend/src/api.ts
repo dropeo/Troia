@@ -201,7 +201,8 @@ export interface HostMetrics {
   cpuPct: number | null; memPct: number | null; diskPct: number | null; services: { name: string; running: boolean }[];
 }
 export interface InfraProblem { host: string; severity: string; name: string; since: string }
-export interface InfraOverview { source: string; status: IntegrationStatus; message: string | null; checkedAt: string; hosts: HostMetrics[]; problems: InfraProblem[] }
+export interface AgentHost { metrics: HostMetrics; uptimeHours: number | null; lastSeen: string; stale: boolean }
+export interface InfraOverview { source: string; status: IntegrationStatus; message: string | null; checkedAt: string; hosts: HostMetrics[]; problems: InfraProblem[]; agents: AgentHost[] }
 export const getInfra = () => request<InfraOverview>("/api/infra");
 
 // AI service (ai-service/, reached through the Spring API)

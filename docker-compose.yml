@@ -25,6 +25,7 @@ services:
       SEED_ANALYST_PASSWORD: ${SEED_ANALYST_PASSWORD:?set SEED_ANALYST_PASSWORD in .env}
       AI_URL: http://ai:7860
       AI_SERVICE_KEY: ${AI_SERVICE_KEY:?set AI_SERVICE_KEY in .env}
+      AGENT_KEY: ${AGENT_KEY:-}
     depends_on:
       db:
         condition: service_healthy

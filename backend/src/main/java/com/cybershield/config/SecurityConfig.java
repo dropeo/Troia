@@ -27,6 +27,7 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/login", "/error", "/actuator/health").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/agents/report").permitAll() // checked with X-Agent-Key in AgentController
                 .requestMatchers("/api/users/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             // A API só devolve JSON: nada pode ser executado nem embutido noutra página

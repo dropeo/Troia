@@ -42,5 +42,8 @@ app:
     # Python AI service (ai-service/). Empty = AI pages show DISCONNECTED
     url: ${AI_URL:}
     key: ${AI_SERVICE_KEY:}
+  agent:
+    # Shared key of the C# monitoring agent (agent/). Empty = agent reports are refused
+    key: ${AGENT_KEY:}
   backup:
     lab-mode: ${BACKUP_LAB_MODE:true}   # show labelled lab data when no Veeam is configured

@@ -10,3 +10,5 @@ spring:
 app:
   rate-limit:
     factor: 1000   # RateLimitIntegrationTest sets it back to 1
+  agent:
+    key: test-agent-key
