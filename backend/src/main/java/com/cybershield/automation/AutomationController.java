@@ -2,17 +2,14 @@ package com.cybershield.automation;
 
 import com.cybershield.backup.BackupOverview;
 import com.cybershield.backup.BackupService;
+import com.cybershield.config.AgentKey;
 import com.cybershield.integration.IntegrationStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -40,20 +37,17 @@ public class AutomationController {
 
     private final AutomationRunRepository runs;
     private final BackupService backup;
-    private final byte[] key;
+    private final AgentKey agentKey;
 
-    public AutomationController(AutomationRunRepository runs, BackupService backup, @Value("${app.agent.key:}") String key) {
-        this.runs = runs; this.backup = backup; this.key = key.getBytes(StandardCharsets.UTF_8);
+    public AutomationController(AutomationRunRepository runs, BackupService backup, AgentKey agentKey) {
+        this.runs = runs; this.backup = backup; this.agentKey = agentKey;
     }
 
     @PostMapping("/runs")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     public void report(@RequestHeader(value = "X-Agent-Key", required = false) String given, @Valid @RequestBody RunReport r) {
-        if (key.length == 0) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Run reporting is not enabled");
-        if (given == null || !MessageDigest.isEqual(key, given.getBytes(StandardCharsets.UTF_8))) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid agent key");
-        }
+        agentKey.check(given);
         runs.save(new AutomationRun(r));
         runs.deleteByAtBefore(Instant.now().minus(KEEP_DAYS, ChronoUnit.DAYS));   // history retention
     }

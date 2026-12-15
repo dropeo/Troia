@@ -8,6 +8,7 @@ They never modify the data they protect: backups only read the source, and resto
 | `linux/backup.sh` | File backup for Linux (GNU tar): **full, incremental and differential** points, SHA-256 per point, retention by chain, verified restore | 0 ok · 1 usage · 2 checksum mismatch · 3 no full yet |
 | `powershell/Backup-Files.ps1` | The same for Windows (ZIP + manifest, so deleted files stay deleted after a restore) | same as above |
 | `powershell/Test-PostgresRestore.ps1` | Full `pg_dump` backup + SHA-256, restore into a scratch database, row-count verification, measured RTO, JSON report | 0 verified · 1 mismatch/failure |
+| `powershell/Send-VeeamAgentRuns.ps1` | Reads Veeam Agent for Windows job results from the Windows event log (event 190) and sends them to the Backup page | 0 ok · 1 not configured · 2 some runs not sent |
 | `python/check_backups.py` | Reads CyberShield `/api/backup` and turns job results and RPO breaches into a monitoring status | 0 OK · 1 warning · 2 critical · 3 unknown |
 
 ### Full, incremental and differential
@@ -59,3 +60,19 @@ export SHIELD_URL=https://your-shield-api SHIELD_AGENT_KEY=<AGENT_KEY>
 ```
 
 The key is the same `AGENT_KEY` the C# agent uses; the API keeps 90 days of history.
+
+## Veeam Agent for Windows
+
+The free Veeam Agent has no REST API, and a cloud API cannot reach a home PC, so the protected machine
+pushes its own results. `Send-VeeamAgentRuns.ps1` reads the "job finished" events (ID 190) of the
+`Veeam Agent` event log, takes the duration from the matching "job started" event (110) and sends job,
+result, time and Veeam's one-line details. No file names or content leave the machine, and the user
+profile path is masked. Sending twice is safe: each event is stored once.
+
+```powershell
+$env:SHIELD_URL = 'https://shield-v2-tau.vercel.app'; $env:SHIELD_AGENT_KEY = '<AGENT_KEY>'
+.\Send-VeeamAgentRuns.ps1 -Days 7          # or -DryRun to see the JSON without sending it
+```
+
+Tested with Veeam Agent for Windows FREE: a file-level job (full, then incremental) restored to another
+folder, with identical SHA-256 hashes.
