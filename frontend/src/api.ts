@@ -203,6 +203,12 @@ export interface BackupOverview {
   jobs: BackupJob[]; success: number; warning: number; failed: number; rpoBreaches: number;
 }
 export const getBackup = () => request<BackupOverview>("/api/backup");
+// Real Veeam Agent for Windows results, pushed by automation/powershell/Send-VeeamAgentRuns.ps1
+export interface VeeamAgentRun {
+  id: number; host: string; job: string; result: "SUCCESS" | "WARNING" | "FAILED";
+  finishedAt: string; durationSec: number | null; details: string | null; receivedAt: string;
+}
+export const getVeeamAgentRuns = () => request<VeeamAgentRun[]>("/api/backup/agent-runs");
 
 // Disaster Recovery: scenario catalog + history of recovery tests (REAL = executed and timed)
 export interface DrScenario { id: string; name: string; targetRpoMin: number; targetRtoMin: number; runnable: boolean; runbook: string[] }

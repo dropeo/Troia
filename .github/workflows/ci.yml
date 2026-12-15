@@ -75,6 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File automation/powershell/Test-BackupFiles.ps1
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File automation/powershell/Test-SendVeeamAgentRuns.ps1
 
   agent:
     runs-on: windows-latest
