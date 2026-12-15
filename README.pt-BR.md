@@ -21,7 +21,7 @@ A API corre num plano gratuito que adormece após 15 minutos sem uso, por isso o
 | Módulo | Estado | O que é real |
 |---|---|---|
 | **Security Center** | ✅ Funciona | Receção de eventos, deteção por regras (força bruta, picos de tráfego, acesso suspeito), alertas com fluxo de resolução, simulador de ataques, analisador de logs de acesso |
-| **Backup Management** | ✅ Funciona · dados de laboratório | Cliente REST do Veeam B&R só de leitura; resultado das tarefas, método completo/incremental/diferencial, retenção, cumprimento do RPO, repositórios |
+| **Backup Management** | ✅ Funciona · dados reais + laboratório | **Resultados reais do Veeam Agent for Windows**, lidos do registo de eventos do Windows (evento 190) e enviados por um script PowerShell (`CONNECTED`). Cliente REST do Veeam B&R só de leitura; resultado das tarefas, método completo/incremental/diferencial, retenção, cumprimento do RPO, repositórios |
 | **Incidentes** | ✅ Funciona | Ciclo de vida com SLA P1–P4: abrir (a partir de um problema de monitorização, de um backup falhado ou à mão), assumir, notas, escalar nível 1 → 2 → 3, resolver. Histórico completo e escala de prevenção (on-call) que decide quem recebe cada nível |
 | **Infraestrutura** | ✅ Funciona · dados reais + laboratório | O **agente C#** envia CPU, memória, disco, uptime e serviços reais de máquinas Windows (`CONNECTED`). Cliente JSON-RPC do Zabbix só de leitura; até haver servidor, servidores Linux e Windows de laboratório |
 | **Disaster Recovery** | ✅ Funciona · testes reais | Teste de restore cronometrado no PostgreSQL com verificação SHA-256, RTO medido vs alvo, histórico, cinco runbooks; cada runbook pode ser feito como exercício cronometrado com checklist de passos (registado como SIMULATED) |
@@ -129,7 +129,7 @@ Abra http://localhost:3000 e entre com `admin` e a `SEED_ADMIN_PASSWORD` que def
 
 ## Testes
 
-- **Backend:** `cd backend && mvn verify` corre 72 testes, unitários e de integração (MockMvc + H2).
+- **Backend:** `cd backend && mvn verify` corre 74 testes, unitários e de integração (MockMvc + H2).
   - Cobrem o teste de restore e o seu RBAC, incidentes e escalamento, políticas e registo de alterações, alterações de acesso que cortam sessões abertas, o endpoint do agente, o limite de pedidos, as regras de estado das integrações, a deteção, a autenticação e o scanner.
 - **Serviço de IA:** 6 testes da API (autenticação, classificação, validação, nenhum relatório falso sem o LLM): `cd ai-service && python -m pytest`.
 - **Automação:** 4 testes da verificação de backups (`python -m pytest`) e autotestes dos scripts de backup: completo → incremental → diferencial → restore idêntico à origem, ponto corrompido detetado, retenção (`linux/test_backup.sh`, `powershell/Test-BackupFiles.ps1`).
@@ -147,7 +147,7 @@ Abra http://localhost:3000 e entre com `admin` e a `SEED_ADMIN_PASSWORD` que def
 
 - [x] Layout com sidebar, visão geral SOC, tema escuro
 - [x] API online (Render + Neon) com login
-- [x] Backup Management (REST do Veeam, modo laboratório)
+- [x] Backup Management (resultados reais do Veeam Agent, REST do Veeam B&R, modo laboratório)
 - [x] Monitorização de infraestrutura (API do Zabbix, modo laboratório)
 - [x] Disaster Recovery com testes reais cronometrados
 - [x] Scripts de automação (PowerShell, Python)
