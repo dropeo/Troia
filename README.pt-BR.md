@@ -109,7 +109,7 @@ Requer o Docker Desktop.
 
 ```bash
 git clone https://github.com/dropeo/Troia.git
-cd Shield-V2
+cd Troia
 cp .env.example .env        # depois defina os seus valores
 docker compose up --build
 ```
