@@ -18,6 +18,8 @@ const DisasterRecovery = lazy(() => import("./components/DisasterRecovery"));
 const Infrastructure = lazy(() => import("./components/Infrastructure"));
 const ThreatDetection = lazy(() => import("./components/ThreatDetection"));
 const AiReports = lazy(() => import("./components/AiReports"));
+const BackupPolicies = lazy(() => import("./components/BackupPolicies"));
+const Incidents = lazy(() => import("./components/Incidents"));
 const Planned = lazy(() => import("./components/Planned"));
 export default function App() {
   const lang = useLang();
@@ -82,8 +84,9 @@ export default function App() {
                 <LogAnalyzer onSent={() => go("overview")} />
               </>
             )}
+            {page === "incidents" && <Incidents role={session.role} />}
             {page === "testing" && <Scanner />}
-            {page === "backup" && <Backup />}
+            {page === "backup" && <><Backup /><BackupPolicies role={session.role} /></>}
             {page === "detection" && <ThreatDetection />}
             {page === "ai" && <AiReports />}
             {page === "infra" && <Infrastructure />}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { HostMetrics, InfraOverview, getInfra } from "../api";
 import { locale, td, tr } from "../i18n";
 import { Icon } from "./Icon";
+import OpenIncidentButton from "./OpenIncidentButton";
 
 const PILL = { CONNECTED: "on", SIMULATION: "sim", DISCONNECTED: "off", ERROR: "err" } as const;
 // Same thresholds as the Zabbix templates: warn at 80%, critical at 90%
@@ -62,6 +63,8 @@ export default function Infrastructure() {
                 <li key={p.host + p.name} className={p.severity === "HIGH" || p.severity === "DISASTER" ? "CRITICAL" : "MEDIUM"}>
                   <span><b>{p.host}</b> · {p.name}</span>
                   <small>{p.severity} · {tr("desde", "since")} {new Date(p.since).toLocaleString(locale(), { timeStyle: "short", dateStyle: "short" })}</small>
+                  <OpenIncidentButton incident={{ title: `${p.host}: ${p.name}`, source: "INFRA", sourceRef: `infra:${p.host}:${p.name}`,
+                    priority: p.severity === "DISASTER" ? "P1" : p.severity === "HIGH" ? "P2" : "P3" }} />
                 </li>
               ))}
             </ul>

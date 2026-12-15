@@ -63,3 +63,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pytest==8.3.4 && python -m pytest -q
+
+  backup-scripts-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash automation/linux/test_backup.sh
+
+  backup-scripts-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File automation/powershell/Test-BackupFiles.ps1
