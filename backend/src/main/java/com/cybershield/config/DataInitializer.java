@@ -1,5 +1,7 @@
 package com.cybershield.config;
 
+import com.cybershield.backup.BackupPolicyService;
+import com.cybershield.incident.IncidentService;
 import com.cybershield.user.Role;
 import com.cybershield.user.User;
 import com.cybershield.user.UserRepository;
@@ -14,7 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 public class DataInitializer {
 
     @Bean
-    CommandLineRunner seedUsers(UserRepository repo, PasswordEncoder encoder,
+    CommandLineRunner seedUsers(UserRepository repo, PasswordEncoder encoder, IncidentService incidents, BackupPolicyService policies,
                                 @Value("${app.seed.admin-password}") String adminPwd,
                                 @Value("${app.seed.analyst-password}") String analystPwd) {
         return args -> {
@@ -24,6 +26,9 @@ public class DataInitializer {
             if (!repo.existsByUsername("analyst")) {
                 repo.save(new User("analyst", encoder.encode(analystPwd), Role.ANALYST));
             }
+            // Default on-call rota: analyst is first line, admin handles levels 2 and 3
+            incidents.seedRota("analyst", "admin");
+            policies.seed();
         };
     }
 }

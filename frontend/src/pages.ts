@@ -3,7 +3,7 @@
 import type { IconName } from "./components/Icon";
 
 export type PageId =
-  | "overview" | "security" | "ai" | "detection" | "infra" | "backup"
+  | "overview" | "incidents" | "security" | "ai" | "detection" | "infra" | "backup"
   | "dr" | "automation" | "testing" | "reports" | "settings";
 
 export interface PageDef {
@@ -23,6 +23,8 @@ export interface PageDef {
 export const PAGES: PageDef[] = [
   { id: "overview", icon: "grid", pt: "Visão geral", en: "Overview", phase: 1,
     descPt: "Eventos, alertas e incidentes das últimas 24 horas.", descEn: "Events, alerts and incidents of the last 24 hours." },
+  { id: "incidents", icon: "bell", pt: "Incidentes", en: "Incidents", phase: 1,
+    descPt: "Acompanhamento, escalamento por níveis e escala de prevenção.", descEn: "Tracking, level-based escalation and on-call rota." },
   { id: "security", icon: "shield", pt: "Security Center", en: "Security Center", phase: 1,
     descPt: "Simulação de ataques e análise de logs de acesso.", descEn: "Attack simulation and access-log analysis." },
   { id: "ai", icon: "spark", pt: "AI Intelligence", en: "AI Intelligence", phase: 1, integration: "Ollama + LangChain",

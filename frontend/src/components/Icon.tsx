@@ -16,6 +16,7 @@ const PATHS = {
   bug: "M9 9V7a3 3 0 0 1 6 0v2M7 9h10v5a5 5 0 0 1-10 0zM3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 19l3-2M20 19l-3-2",
   file: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
   logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0",
 } as const;
 
 export type IconName = keyof typeof PATHS;

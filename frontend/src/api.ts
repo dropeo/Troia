@@ -219,3 +219,37 @@ export const classify = (req: string) =>
 export const aiReport = (title: string, context: string) =>
   // The local LLM needs 1-2 minutes on CPU, so this call gets a longer timeout than the default 20 s
   request<{ model: string; report: string }>("/api/ai/report", { signal: AbortSignal.timeout(200_000), method: "POST", body: JSON.stringify({ title, context }), headers: { "Content-Type": "application/json" } });
+
+// Incidents: lifecycle open -> acknowledged -> escalated (levels 1-3) -> resolved, with on-call rota
+export type Priority = "P1" | "P2" | "P3" | "P4";
+export interface Incident {
+  id: number; title: string; description: string | null; source: string; sourceRef: string | null;
+  priority: Priority; status: "OPEN" | "ACKNOWLEDGED" | "RESOLVED"; level: number; assignee: string | null;
+  openedBy: string; openedAt: string; resolvedAt: string | null; dueAt: string; overdue: boolean;
+}
+export interface IncidentEvent { at: string; author: string; kind: string; text: string | null }
+export interface OnCall { level: number; username: string }
+export interface NewIncident { title: string; description?: string; source: string; sourceRef?: string; priority: Priority }
+const postJson = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export const getIncidents = () => request<Incident[]>("/api/incidents");
+export const getIncident = (id: number) => request<{ incident: Incident; timeline: IncidentEvent[] }>(`/api/incidents/${id}`);
+export const openIncident = (i: NewIncident) => request<Incident>("/api/incidents", postJson(i));
+export const incidentAction = (id: number, action: "ack" | "notes" | "escalate" | "resolve", text?: string) =>
+  request<Incident>(`/api/incidents/${id}/${action}`, text === undefined ? { method: "POST" } : postJson({ text }));
+export const getOnCall = () => request<OnCall[]>("/api/incidents/on-call");
+export const setOnCall = (level: number, username: string, reason: string) =>
+  request<OnCall>(`/api/incidents/on-call/${level}`, { ...postJson({ username, reason }), method: "PUT" });
+
+// Backup policies (ADMIN edits with a reason) and the change log (read-only)
+export type BackupMethod = "FULL" | "INCREMENTAL" | "DIFFERENTIAL";
+export type Frequency = "HOURLY" | "DAILY" | "WEEKLY" | "MONTHLY";
+export interface BackupPolicy {
+  id: number; name: string; workload: string; method: BackupMethod; frequency: Frequency; runAt: string;
+  retentionPoints: number; rpoHours: number; repository: string; immutableCopy: boolean; enabled: boolean; meetsRpo: boolean;
+}
+export type PolicyUpdate = Omit<BackupPolicy, "id" | "name" | "workload" | "meetsRpo"> & { reason: string };
+export interface Change { id: number; at: string; actor: string; area: string; target: string; action: string; before: string | null; after: string | null; reason: string }
+export const getPolicies = () => request<BackupPolicy[]>("/api/backup/policies");
+export const updatePolicy = (id: number, p: PolicyUpdate) =>
+  request<BackupPolicy>(`/api/backup/policies/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
+export const getChanges = () => request<Change[]>("/api/changes");

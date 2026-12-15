@@ -254,3 +254,16 @@ td code, li code { word-break: break-all; }
 .cm td, .cm th { text-align: center; }
 .cm td.diag { color: var(--ok); font-weight: 700; }
 .report { white-space: pre-wrap; font-size: .9rem; line-height: 1.6; }
+
+/* Incidents */
+.stack { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.stack input, .stack select, .stack textarea { width: 100%; }
+.timeline { list-style: none; padding: 0; margin: 12px 0; border-left: 2px solid var(--primary); }
+.timeline li { padding: 6px 0 6px 14px; }
+tr.selected td { background: rgba(25, 194, 166, .08); }
+
+/* Backup policy editor */
+.policy-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border, #1c2426); }
+.policy-form h4, .policy-form .wide { grid-column: 1 / -1; }
+.policy-form label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
+.policy-form label.check { flex-direction: row; align-items: center; gap: 6px; }

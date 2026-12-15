@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BackupOverview, getBackup } from "../api";
 import { locale, tr } from "../i18n";
 import Donut from "./Donut";
+import OpenIncidentButton from "./OpenIncidentButton";
 
 const PILL = { CONNECTED: "on", SIMULATION: "sim", DISCONNECTED: "off", ERROR: "err" } as const;
 const COLORS = { SUCCESS: "var(--ok)", WARNING: "var(--medium)", FAILED: "var(--critical)" };
@@ -57,7 +58,7 @@ export default function Backup() {
               <tr>
                 <th>{tr("Tarefa", "Job")}</th><th>{tr("Plataforma", "Platform")}</th><th>{tr("Método", "Method")}</th>
                 <th>{tr("Resultado", "Result")}</th><th>{tr("Última execução", "Last run")}</th><th>{tr("Duração", "Duration")}</th>
-                <th>{tr("Tamanho", "Size")}</th><th>{tr("Retenção", "Retention")}</th><th>RPO</th><th>{tr("Repositório", "Repository")}</th>
+                <th>{tr("Tamanho", "Size")}</th><th>{tr("Retenção", "Retention")}</th><th>RPO</th><th>{tr("Repositório", "Repository")}</th><th></th>
               </tr>
             </thead>
             <tbody>
@@ -70,6 +71,10 @@ export default function Backup() {
                   <td>{j.retention == null ? "—" : `${j.retention} ${tr("pontos", "points")}`}</td>
                   <td className={breached(j) ? "rpo-bad" : ""}>{j.rpoHours == null ? "—" : `${j.rpoHours}h${breached(j) ? " ⚠" : ""}`}</td>
                   <td>{j.repository ?? "—"}</td>
+                  <td>{(j.lastResult === "FAILED" || breached(j)) && (
+                    <OpenIncidentButton incident={{ title: `Backup ${j.lastResult}: ${j.name}`, source: "BACKUP", sourceRef: `backup:${j.name}`,
+                      priority: breached(j) ? "P2" : "P3", description: `Last success ${j.lastSuccess ?? "never"}, RPO ${j.rpoHours}h, repository ${j.repository}` }} />
+                  )}</td>
                 </tr>
               ))}
             </tbody>
