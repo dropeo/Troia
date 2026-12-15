@@ -19,6 +19,9 @@ const Infrastructure = lazy(() => import("./components/Infrastructure"));
 const ThreatDetection = lazy(() => import("./components/ThreatDetection"));
 const AiReports = lazy(() => import("./components/AiReports"));
 const BackupPolicies = lazy(() => import("./components/BackupPolicies"));
+const Automation = lazy(() => import("./components/Automation"));
+const Settings = lazy(() => import("./components/Settings"));
+const Reports = lazy(() => import("./components/Reports"));
 const Incidents = lazy(() => import("./components/Incidents"));
 const Planned = lazy(() => import("./components/Planned"));
 export default function App() {
@@ -85,6 +88,9 @@ export default function App() {
               </>
             )}
             {page === "incidents" && <Incidents role={session.role} />}
+            {page === "reports" && <Reports />}
+            {page === "automation" && <Automation />}
+            {page === "settings" && <Settings role={session.role} me={session.username} />}
             {page === "testing" && <Scanner />}
             {page === "backup" && <><Backup /><BackupPolicies role={session.role} /></>}
             {page === "detection" && <ThreatDetection />}
