@@ -50,6 +50,14 @@ A demo só mostra um teste de Disaster Recovery como `REAL` depois de ele ter si
 | **Políticas de backup** | **Relatórios** |
 | ![Políticas de backup](docs/img/policies.png) | ![Relatórios](docs/img/reports.png) |
 
+### Execução real do Veeam Agent
+
+Veeam Agent for Windows FREE num PC de laboratório: uma tarefa diária agendada e dois backups concluídos. O `Send-VeeamAgentRuns.ps1` lê cada resultado do registo de eventos do Windows e envia-o para a API, onde aparece como `CONNECTED`.
+
+| Agendamento | Execuções concluídas |
+|---|---|
+| ![Agendamento Veeam](docs/img/veeam-schedule.png) | ![Dois backups Veeam](docs/img/veeam-2-backups.png) |
+
 ## Arquitetura
 
 ```mermaid
@@ -159,7 +167,7 @@ Abra http://localhost:3000 e entre com `admin` e a `SEED_ADMIN_PASSWORD` que def
 - [x] Agente Windows em C# com métricas reais
 - [x] Relatório de operações (PDF)
 - [ ] Scans OWASP ZAP no CI
-- [ ] Ler resultados do Veeam Agent no registo de eventos do Windows
+- [x] Ler resultados do Veeam Agent no registo de eventos do Windows
 
 ## Autor
 

@@ -49,6 +49,14 @@ The demo shows a Disaster Recovery test as `REAL` only after it has been execute
 | **Backup policies** | **Reports** |
 | ![Backup policies](docs/img/policies.png) | ![Reports](docs/img/reports.png) |
 
+### Real Veeam Agent run
+
+Veeam Agent for Windows FREE on a lab PC: a scheduled daily job and two completed backups. `Send-VeeamAgentRuns.ps1` reads each result from the Windows event log and sends it to the API, where it shows as `CONNECTED`.
+
+| Schedule | Completed runs |
+|---|---|
+| ![Veeam schedule](docs/img/veeam-schedule.png) | ![Two Veeam backups](docs/img/veeam-2-backups.png) |
+
 ## Architecture
 
 ```mermaid
@@ -158,7 +166,7 @@ Open http://localhost:3000 and sign in with `admin` and the `SEED_ADMIN_PASSWORD
 - [x] C# Windows agent for real metrics
 - [x] Operations report (PDF)
 - [ ] OWASP ZAP scans in CI
-- [ ] Read Veeam Agent results from the Windows event log
+- [x] Read Veeam Agent results from the Windows event log
 
 ## Author
 
