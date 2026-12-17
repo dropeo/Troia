@@ -15,6 +15,7 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend
@@ -29,6 +30,7 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: frontend
@@ -45,6 +47,7 @@ jobs:
 
   ai-service:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: ai-service
@@ -58,6 +61,7 @@ jobs:
 
   automation:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: automation/python
@@ -70,12 +74,14 @@ jobs:
 
   backup-scripts-linux:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: bash automation/linux/test_backup.sh
 
   backup-scripts-windows:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File automation/powershell/Test-BackupFiles.ps1
@@ -83,6 +89,7 @@ jobs:
 
   agent:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
