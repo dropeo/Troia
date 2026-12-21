@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { DEMO, login, LoginResponse } from "../api";
+import { DEMO, login, LoginResponse, wakeApi } from "../api";
 import { Icon } from "./Icon";
 import { tilt } from "../tilt";
 import LangSwitch from "./LangSwitch";
@@ -15,6 +15,8 @@ export default function Login({ onLogin }: { onLogin: (s: LoginResponse) => void
   const [busy, setBusy] = useState(false);
   const card = useRef<HTMLFormElement>(null);
   useEffect(() => (card.current ? tilt(card.current, 8) : undefined), []);
+
+  useEffect(wakeApi, []);
 
   async function signIn(user: string, pass: string) {
     if (busy) return;

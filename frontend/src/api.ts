@@ -74,6 +74,11 @@ export function saveSession(session: LoginResponse | null): void {
   }
 }
 
+// Called when the login screen opens, so the API starts waking up while the user types. The answer does not matter.
+export function wakeApi(): void {
+  if (!DEMO) fetch("/api/dashboard/summary").catch(() => {});
+}
+
 // The free-plan API sleeps and takes up to ~60 s to wake: retry 5xx / network errors until this deadline, then give up
 const LOGIN_DEADLINE_MS = 90_000;
 const LOGIN_RETRY_MS = 3_000;
