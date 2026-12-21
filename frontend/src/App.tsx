@@ -7,7 +7,8 @@ import { tr, useLang } from "./i18n";
 import { GO_EVENT, PAGES, PageId } from "./pages";
 
 // Cada aba vira um chunk separado: o login abre sem baixar os gráficos
-const Dashboard = lazy(() => import("./components/Dashboard"));
+const loadDashboard = () => import("./components/Dashboard");
+const Dashboard = lazy(loadDashboard);
 const Simulator = lazy(() => import("./components/Simulator"));
 const Scanner = lazy(() => import("./components/Scanner"));
 const LogAnalyzer = lazy(() => import("./components/LogAnalyzer"));
@@ -37,6 +38,13 @@ export default function App() {
     window.addEventListener(GO_EVENT, onGo);
     return () => window.removeEventListener(GO_EVENT, onGo);
   }, []);
+
+  // Com o login já desenhado, adianta o download do dashboard para ele abrir logo a seguir
+  useEffect(() => {
+    if (session) return;
+    const id = setTimeout(() => { loadDashboard().catch(() => {}); }, 1500);
+    return () => clearTimeout(id);
+  }, [session]);
 
   function handleLogin(s: LoginResponse) {
     saveSession(s);
