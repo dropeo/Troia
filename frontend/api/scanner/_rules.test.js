@@ -82,3 +82,9 @@ test("several CSP headers are read as separate policies", () => {
   assert.ok(!titles(r).some((t) => t.includes("CSP") || t.includes("Content-Security-Policy")));
   assert.ok(titles(check([["content-security-policy", "script-src *"], ["content-security-policy", "img-src 'self'"]])).includes("CSP does not limit scripts"));
 });
+
+test("a nosniff header repeated by a proxy is still nosniff", () => {
+  const missing = (h) => titles(check(h)).includes("Missing X-Content-Type-Options");
+  assert.equal(missing([["x-content-type-options", "nosniff"], ["x-content-type-options", "nosniff"]]), false);
+  assert.equal(missing({ "x-content-type-options": "none, nosniff" }), true);
+});
