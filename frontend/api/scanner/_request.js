@@ -25,7 +25,7 @@ export function request(url, deadline, ms = REQUEST_MS) {
     const req = client.get(url, { lookup: safeLookup, signal, headers: { "User-Agent": "CyberShield-Scanner/1.0 (passive header check)" } }, (res) => {
       const headers = new Headers();
       for (const [k, v] of Object.entries(res.headers)) for (const x of [].concat(v)) headers.append(k, x);
-      res.resume(); // headers only: never read the body
+      res.destroy(); // headers only: close the connection instead of downloading the page, however large it is
       resolve({ status: res.statusCode, headers });
     });
     req.on("error", (e) => reject(signal.aborted ? Object.assign(new Error("timeout"), { code: "ETIMEDOUT" }) : e));
