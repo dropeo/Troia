@@ -17,6 +17,12 @@ for (const [ip, bits] of [["::", 128], ["::1", 128], ["fc00::", 7], ["fe80::", 1
 
 export const privateIp = (ip) => blocked.check(ip, net.isIPv6(ip) ? "ipv6" : "ipv4");
 
+// "example.com" means "https://example.com", as the page's own placeholder and the Java backend say.
+export function withScheme(raw) {
+  const s = String(raw ?? "").trim();
+  return !s || s.includes("://") ? s : `https://${s}`;
+}
+
 // CSP as directive -> values; when a directive is repeated, browsers use the first one.
 function directives(csp) {
   const out = new Map();

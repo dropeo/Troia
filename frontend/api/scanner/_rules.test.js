@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { analyze, grade, privateIp, score } from "./_rules.js";
+import { analyze, grade, privateIp, score, withScheme } from "./_rules.js";
 
 const en = (_pt, text) => text;
 const check = (headers, cookies = [], tls = null) => analyze(true, new Headers(headers), cookies, tls, en);
@@ -110,4 +110,13 @@ test("SameSite=None is not CSRF protection", () => {
 test("a quoted HSTS max-age is read", () => {
   assert.ok(!titles(check({ "strict-transport-security": 'max-age="31536000"' })).includes("Short HSTS lifetime"));
   assert.ok(titles(check({ "strict-transport-security": 'max-age="60"' })).includes("Short HSTS lifetime"));
+});
+
+test("an address typed without https:// is accepted", () => {
+  assert.equal(withScheme(" example.com "), "https://example.com");
+  assert.equal(withScheme("example.com/login?a=1"), "https://example.com/login?a=1");
+  assert.equal(withScheme("http://example.com"), "http://example.com");
+  assert.equal(withScheme("ftp://example.com"), "ftp://example.com"); // refused later, by its protocol
+  assert.equal(withScheme(undefined), "");
+  assert.throws(() => new URL(withScheme("javascript:alert(1)")));
 });
