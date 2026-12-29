@@ -30,3 +30,30 @@ test("a bare site misses the main headers and cookies lose points", () => {
 test("IPv4 addresses hidden inside IPv6 transition ranges are refused", () => {
   for (const ip of ["64:ff9b::a9fe:a9fe", "2002:7f00:1::", "2001:0:1::1", "::7f00:1", "192.0.0.8"]) assert.equal(privateIp(ip), true, ip);
 });
+
+test("only unsafe script rules are reported in a CSP", () => {
+  const weak = (csp) => titles(check({ "content-security-policy": csp })).includes("CSP allows 'unsafe-inline' or 'unsafe-eval'");
+  assert.equal(weak("script-src 'self' 'unsafe-inline'"), true);
+  assert.equal(weak("default-src 'self' 'unsafe-eval'"), true);
+  assert.equal(weak("default-src 'self'; style-src 'self' 'unsafe-inline'"), false);
+  assert.equal(weak("script-src 'nonce-abc' 'unsafe-inline'"), false);
+});
+
+test("a CSP that lets any script in does not count as XSS protection", () => {
+  const open = (csp) => titles(check({ "content-security-policy": csp })).includes("CSP does not limit scripts");
+  assert.equal(open("frame-ancestors 'none'"), true);
+  assert.equal(open("upgrade-insecure-requests"), true);
+  assert.equal(open("script-src * 'unsafe-inline'"), true);
+  assert.equal(open("default-src https: data:"), true);
+  assert.equal(open("default-src 'self'; img-src * data:"), false);
+  assert.equal(open("script-src 'none'"), false);
+  assert.equal(open("script-src 'nonce-abc' 'strict-dynamic' https:"), false);
+});
+
+test("script-src-elem and script-src-attr replace script-src", () => {
+  const csp = (v) => titles(check({ "content-security-policy": v }));
+  assert.ok(csp("script-src 'self'; script-src-elem *").includes("CSP does not limit scripts"));
+  assert.ok(csp("default-src 'self'; script-src-attr 'unsafe-inline'").includes("CSP allows 'unsafe-inline' or 'unsafe-eval'"));
+  assert.ok(!csp("script-src 'self'; script-src-elem 'self' https://cdn.example").some((t) => t.startsWith("CSP")));
+  assert.ok(!csp("script-src *; script-src-elem 'self'; script-src-attr 'none'").includes("CSP does not limit scripts"));
+});

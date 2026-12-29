@@ -15,6 +15,41 @@ for (const [ip, bits] of [["::", 128], ["::1", 128], ["fc00::", 7], ["fe80::", 1
 
 export const privateIp = (ip) => blocked.check(ip, net.isIPv6(ip) ? "ipv6" : "ipv4");
 
+// CSP as directive -> values; when a directive is repeated, browsers use the first one.
+function directives(csp) {
+  const out = new Map();
+  for (const part of (csp || "").toLowerCase().split(";")) {
+    const [name, ...values] = part.trim().split(/\s+/);
+    if (name && !out.has(name)) out.set(name, values);
+  }
+  return out;
+}
+
+// A page can send several policies (repeated headers arrive joined by commas) and all of them apply.
+const policies = (csp) => (csp || "").split(",").filter((p) => p.trim()).map(directives);
+
+// Sources that match every site: *, a bare scheme, or a scheme with any host (https://*, *:443)
+const anySite = (v) => /^(https?:|data:|(https?:\/\/)?\*(:(\d+|\*))?)$/.test(v);
+
+// Only the script rules matter for XSS: "open" lets any script in, "weak" lets inline scripts or eval in.
+function scriptRules(d) {
+  const base = d.get("script-src") ?? d.get("default-src");
+  // <script> tags and onclick-style attributes can have rules of their own, which replace script-src for them
+  const tags = d.get("script-src-elem") ?? base;
+  const attributes = d.get("script-src-attr") ?? base;
+  if (!tags) return "open"; // a CSP with only frame-ancestors, for example, says nothing about scripts
+  if (!tags.includes("'strict-dynamic'") && tags.some(anySite)) return "open";
+  // Browsers ignore 'unsafe-inline' next to a nonce or a hash, and addresses next to 'strict-dynamic'
+  const inline = (v) => !v || (v.includes("'unsafe-inline'") && !v.some((x) => /^'(nonce-|sha(256|384|512)-)/.test(x)));
+  return !base || base.includes("'unsafe-eval'") || inline(tags) || inline(attributes) ? "weak" : "strict";
+}
+
+// Every policy has to accept a script for it to run, so the strictest one counts.
+function scriptsAllowed(csp) {
+  const rules = policies(csp).map(scriptRules);
+  return ["strict", "weak"].find((r) => rules.includes(r)) ?? "open";
+}
+
 // L(pt, en): findings and errors come back in the language the page sent (pt or en; default pt).
 export function analyze(https, h, cookies, tlsI, L) {
   const f = [], ok = [];
@@ -29,7 +64,8 @@ export function analyze(https, h, cookies, tlsI, L) {
   }
   const csp = get("content-security-policy");
   if (!csp) F(L("Cabeçalhos", "Headers"), "MEDIUM", L("Content-Security-Policy em falta", "Missing Content-Security-Policy"), L("A CSP é a principal defesa em profundidade contra XSS: define de onde a página pode carregar scripts e recursos.", "CSP is the main defence in depth against XSS: it sets where the page may load scripts and resources from."), L("Definir uma CSP restritiva, por exemplo default-src 'self', e ir abrindo só o necessário.", "Set a strict CSP, for example default-src 'self', and open up only what is needed."));
-  else if (/unsafe-(inline|eval)/i.test(csp)) F(L("Cabeçalhos", "Headers"), "LOW", L("CSP permite 'unsafe-inline' ou 'unsafe-eval'", "CSP allows 'unsafe-inline' or 'unsafe-eval'"), L("Isto enfraquece muito a proteção contra XSS.", "This greatly weakens XSS protection."), L("Remover estas diretivas e usar nonces ou hashes para scripts inline.", "Remove these directives and use nonces or hashes for inline scripts."));
+  else if (scriptsAllowed(csp) === "open") F(L("Cabeçalhos", "Headers"), "MEDIUM", L("CSP não limita os scripts", "CSP does not limit scripts"), L("A política existe, mas deixa carregar scripts de qualquer origem: contra XSS vale o mesmo que não ter CSP.", "The policy exists but lets scripts load from anywhere: against XSS it is worth the same as no CSP."), L("Definir script-src (ou default-src) só com as origens necessárias, sem *, http:, https: nem data:.", "Set script-src (or default-src) to only the origins you need, without *, http:, https: or data:."));
+  else if (scriptsAllowed(csp) === "weak") F(L("Cabeçalhos", "Headers"), "LOW", L("CSP permite 'unsafe-inline' ou 'unsafe-eval'", "CSP allows 'unsafe-inline' or 'unsafe-eval'"), L("Isto enfraquece muito a proteção contra XSS.", "This greatly weakens XSS protection."), L("Remover estas diretivas e usar nonces ou hashes para scripts inline.", "Remove these directives and use nonces or hashes for inline scripts."));
   else ok.push(L("Content-Security-Policy definida", "Content-Security-Policy set"));
   if (get("x-frame-options") || /frame-ancestors/i.test(csp || "")) ok.push(L("Proteção contra clickjacking", "Clickjacking protection"));
   else F(L("Cabeçalhos", "Headers"), "MEDIUM", L("Sem proteção contra clickjacking", "No clickjacking protection"), L("Outro site pode embeber esta página num iframe e enganar o utilizador para clicar em coisas escondidas.", "Another site can embed this page in an iframe and trick the user into clicking hidden things."), L("Adicionar X-Frame-Options: DENY ou a diretiva CSP frame-ancestors 'none'.", "Add X-Frame-Options: DENY or the CSP directive frame-ancestors 'none'."));
