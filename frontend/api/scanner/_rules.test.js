@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { analyze, grade, privateIp, score, withScheme } from "./_rules.js";
+import { analyze, grade, privateIp, score, tlsTarget, withScheme } from "./_rules.js";
 
 const en = (_pt, text) => text;
 const check = (headers, cookies = [], tls = null) => analyze(true, new Headers(headers), cookies, tls, en);
@@ -119,4 +119,10 @@ test("an address typed without https:// is accepted", () => {
   assert.equal(withScheme("ftp://example.com"), "ftp://example.com"); // refused later, by its protocol
   assert.equal(withScheme(undefined), "");
   assert.throws(() => new URL(withScheme("javascript:alert(1)")));
+});
+
+test("the certificate check accepts names and IP addresses", () => {
+  assert.deepEqual(tlsTarget("example.com"), { host: "example.com", servername: "example.com" });
+  assert.deepEqual(tlsTarget("[2606:4700:4700::1111]"), { host: "2606:4700:4700::1111", servername: "" });
+  assert.deepEqual(tlsTarget("1.1.1.1"), { host: "1.1.1.1", servername: "" });
 });

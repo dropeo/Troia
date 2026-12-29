@@ -5,7 +5,7 @@ import dns from "node:dns/promises";
 import net from "node:net";
 import tls from "node:tls";
 import { request, safeLookup } from "./_request.js";
-import { analyze, grade, privateIp, score, withScheme } from "./_rules.js";
+import { analyze, grade, privateIp, score, tlsTarget, withScheme } from "./_rules.js";
 
 const MAX_REDIRECTS = 5;
 const SCAN_MS = 14_000; // every redirect together; with the 5 s of the TLS check it stays under the 20 s the page waits
@@ -23,9 +23,10 @@ async function guard(raw, L) {
   return u;
 }
 
-function tlsInfo(host) {
+function tlsInfo(hostname) {
+  const { host, servername } = tlsTarget(hostname);
   return new Promise((resolve) => {
-    const s = tls.connect({ host, port: 443, servername: host, timeout: 5000, lookup: safeLookup }, () => {
+    const s = tls.connect({ host, port: 443, servername, lookup: safeLookup }, () => {
       const c = s.getPeerCertificate();
       const exp = c.valid_to ? new Date(c.valid_to) : null;
       resolve({ protocol: s.getProtocol(), issuer: c.issuer?.O || c.issuer?.CN || null, expiresAt: exp?.toISOString() ?? null,
@@ -33,7 +34,8 @@ function tlsInfo(host) {
       s.end();
     });
     s.on("error", (e) => resolve({ protocol: null, issuer: null, expiresAt: null, daysLeft: null, error: e.message }));
-    s.on("timeout", () => { s.destroy(); resolve({ protocol: null, issuer: null, expiresAt: null, daysLeft: null, error: "timeout" }); });
+    const timer = setTimeout(() => s.destroy(new Error("timeout")), 5000);
+    s.on("close", () => clearTimeout(timer));
   });
 }
 

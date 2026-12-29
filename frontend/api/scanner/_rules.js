@@ -17,6 +17,12 @@ for (const [ip, bits] of [["::", 128], ["::1", 128], ["fc00::", 7], ["fe80::", 1
 
 export const privateIp = (ip) => blocked.check(ip, net.isIPv6(ip) ? "ipv6" : "ipv4");
 
+// The URL keeps IPv6 addresses in brackets, which are not part of the address; and SNI only takes names, never IPs.
+export function tlsTarget(hostname) {
+  const host = hostname.replace(/^\[|\]$/g, "");
+  return { host, servername: net.isIP(host) ? "" : host };
+}
+
 // "example.com" means "https://example.com", as the page's own placeholder and the Java backend say.
 export function withScheme(raw) {
   const s = String(raw ?? "").trim();
