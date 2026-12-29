@@ -43,3 +43,9 @@ test("an attack encoded twice is still recognised", () => {
   assert.deepEqual(kinds("/busca?q=%253Cscript%253Ealert(1)"), ["XSS"]);
   assert.deepEqual(kinds("/desconto?valor=100%2525"), []);
 });
+
+test("XSS without a script tag is recognised, and words that begin with 'on' are not", () => {
+  for (const q of ["<svg/onload=alert(1)>", "%253Csvg%2520onload=alert(1)%253E", "%3Cbody%20onload%3Dalert(1)%3E", "%22%20onfocus=alert(1)%20autofocus", "%3Ciframe%20src=//x.test%3E"])
+    assert.deepEqual(kinds(`/busca?q=${q}`), ["XSS"], q);
+  assert.deepEqual(kinds("/lojas?online=1", "/busca?q=promo+online=sim", "/p?onload=1"), []);
+});
