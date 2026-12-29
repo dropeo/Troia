@@ -8,6 +8,7 @@ import { request, safeLookup } from "./_request.js";
 import { analyze, grade, privateIp, score } from "./_rules.js";
 
 const MAX_REDIRECTS = 5;
+const SCAN_MS = 14_000; // every redirect together; with the 5 s of the TLS check it stays under the 20 s the page waits
 const hits = new Map();
 
 async function guard(raw, L) {
@@ -51,10 +52,11 @@ export default async function handler(req, res) {
   try {
     let target = await guard(String(url || "").trim(), L);
     const chain = [];
+    const deadline = AbortSignal.timeout(SCAN_MS);
     let r;
     for (let hop = 0; ; hop++) {
       chain.push(target.href);
-      r = await request(target);
+      r = await request(target, deadline);
       const loc = r.headers.get("location");
       if (r.status < 300 || r.status >= 400 || !loc) break;
       if (hop === MAX_REDIRECTS) throw [400, L("Demasiados redirecionamentos", "Too many redirects")];
