@@ -7,7 +7,7 @@ const check = (headers, cookies = [], tls = null) => analyze(true, new Headers(h
 const titles = (r) => r.f.map((x) => x.title);
 
 test("internal addresses are refused and public ones are not", () => {
-  for (const ip of ["127.0.0.1", "10.0.0.5", "172.16.3.4", "192.168.1.1", "169.254.169.254", "100.64.0.1", "::1", "fd00::1"])
+  for (const ip of ["127.0.0.1", "10.0.0.5", "172.16.3.4", "192.168.1.1", "169.254.169.254", "100.64.0.1", "::1", "fd00::1", "::ffff:7f00:1"])
     assert.equal(privateIp(ip), true, ip);
   for (const ip of ["8.8.8.8", "1.1.1.1", "2606:4700:4700::1111"]) assert.equal(privateIp(ip), false, ip);
 });
@@ -25,4 +25,8 @@ test("a bare site misses the main headers and cookies lose points", () => {
   const found = titles(check({}, ["session=1; Path=/"]));
   for (const t of ["Missing HSTS", "Missing Content-Security-Policy", "No clickjacking protection", "Cookies without the Secure flag"])
     assert.ok(found.includes(t), t);
+});
+
+test("IPv4 addresses hidden inside IPv6 transition ranges are refused", () => {
+  for (const ip of ["64:ff9b::a9fe:a9fe", "2002:7f00:1::", "2001:0:1::1", "::7f00:1", "192.0.0.8"]) assert.equal(privateIp(ip), true, ip);
 });
