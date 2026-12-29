@@ -88,3 +88,13 @@ test("a nosniff header repeated by a proxy is still nosniff", () => {
   assert.equal(missing([["x-content-type-options", "nosniff"], ["x-content-type-options", "nosniff"]]), false);
   assert.equal(missing({ "x-content-type-options": "none, nosniff" }), true);
 });
+
+test("a referrer policy that leaks full URLs is reported", () => {
+  assert.ok(titles(check({ "referrer-policy": "unsafe-url" })).includes("Permissive Referrer-Policy"));
+  assert.ok(!titles(check({ "referrer-policy": "unsafe-url, no-referrer" })).some((t) => t.includes("Referrer-Policy")));
+});
+
+test("a referrer policy that browsers do not know is skipped", () => {
+  assert.ok(titles(check({ "referrer-policy": "strict-origin-cross-origin" })).includes("Missing Referrer-Policy"));
+  assert.ok(titles(check({ "referrer-policy": "unsafe-url, typo" })).includes("Permissive Referrer-Policy"));
+});
