@@ -98,3 +98,11 @@ test("a referrer policy that browsers do not know is skipped", () => {
   assert.ok(titles(check({ "referrer-policy": "strict-origin-cross-origin" })).includes("Missing Referrer-Policy"));
   assert.ok(titles(check({ "referrer-policy": "unsafe-url, typo" })).includes("Permissive Referrer-Policy"));
 });
+
+test("SameSite=None is not CSRF protection", () => {
+  const missing = (cookie) => titles(check({}, [cookie])).includes("Cookies without SameSite protection");
+  assert.equal(missing("s=1; Secure; HttpOnly; SameSite=None"), true);
+  assert.equal(missing("s=1; Secure; HttpOnly"), true);
+  assert.equal(missing("s=1; Secure; HttpOnly; SameSite=Lax"), false);
+  assert.equal(missing("s=1; Secure; HttpOnly; samesite=strict"), false);
+});
