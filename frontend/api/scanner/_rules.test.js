@@ -106,3 +106,8 @@ test("SameSite=None is not CSRF protection", () => {
   assert.equal(missing("s=1; Secure; HttpOnly; SameSite=Lax"), false);
   assert.equal(missing("s=1; Secure; HttpOnly; samesite=strict"), false);
 });
+
+test("a quoted HSTS max-age is read", () => {
+  assert.ok(!titles(check({ "strict-transport-security": 'max-age="31536000"' })).includes("Short HSTS lifetime"));
+  assert.ok(titles(check({ "strict-transport-security": 'max-age="60"' })).includes("Short HSTS lifetime"));
+});
