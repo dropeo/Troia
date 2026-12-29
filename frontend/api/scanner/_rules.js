@@ -50,6 +50,13 @@ function scriptsAllowed(csp) {
   return ["strict", "weak"].find((r) => rules.includes(r)) ?? "open";
 }
 
+// A header that lets everyone in is no protection. frame-ancestors, when present, overrides X-Frame-Options.
+function framingBlocked(csp, xfo) {
+  const ancestors = policies(csp).map((d) => d.get("frame-ancestors")).filter(Boolean);
+  if (ancestors.length) return ancestors.some((list) => !list.some(anySite));
+  return !!xfo && xfo.split(",").every((v) => /^(deny|sameorigin)$/i.test(v.trim()));
+}
+
 // L(pt, en): findings and errors come back in the language the page sent (pt or en; default pt).
 export function analyze(https, h, cookies, tlsI, L) {
   const f = [], ok = [];
@@ -67,7 +74,7 @@ export function analyze(https, h, cookies, tlsI, L) {
   else if (scriptsAllowed(csp) === "open") F(L("Cabeçalhos", "Headers"), "MEDIUM", L("CSP não limita os scripts", "CSP does not limit scripts"), L("A política existe, mas deixa carregar scripts de qualquer origem: contra XSS vale o mesmo que não ter CSP.", "The policy exists but lets scripts load from anywhere: against XSS it is worth the same as no CSP."), L("Definir script-src (ou default-src) só com as origens necessárias, sem *, http:, https: nem data:.", "Set script-src (or default-src) to only the origins you need, without *, http:, https: or data:."));
   else if (scriptsAllowed(csp) === "weak") F(L("Cabeçalhos", "Headers"), "LOW", L("CSP permite 'unsafe-inline' ou 'unsafe-eval'", "CSP allows 'unsafe-inline' or 'unsafe-eval'"), L("Isto enfraquece muito a proteção contra XSS.", "This greatly weakens XSS protection."), L("Remover estas diretivas e usar nonces ou hashes para scripts inline.", "Remove these directives and use nonces or hashes for inline scripts."));
   else ok.push(L("Content-Security-Policy definida", "Content-Security-Policy set"));
-  if (get("x-frame-options") || /frame-ancestors/i.test(csp || "")) ok.push(L("Proteção contra clickjacking", "Clickjacking protection"));
+  if (framingBlocked(csp, get("x-frame-options"))) ok.push(L("Proteção contra clickjacking", "Clickjacking protection"));
   else F(L("Cabeçalhos", "Headers"), "MEDIUM", L("Sem proteção contra clickjacking", "No clickjacking protection"), L("Outro site pode embeber esta página num iframe e enganar o utilizador para clicar em coisas escondidas.", "Another site can embed this page in an iframe and trick the user into clicking hidden things."), L("Adicionar X-Frame-Options: DENY ou a diretiva CSP frame-ancestors 'none'.", "Add X-Frame-Options: DENY or the CSP directive frame-ancestors 'none'."));
   if ((get("x-content-type-options") || "").toLowerCase() === "nosniff") ok.push("X-Content-Type-Options: nosniff");
   else F(L("Cabeçalhos", "Headers"), "LOW", L("X-Content-Type-Options em falta", "Missing X-Content-Type-Options"), L("Sem 'nosniff', alguns browsers tentam adivinhar o tipo de ficheiro, o que pode transformar uploads em scripts executáveis.", "Without 'nosniff', some browsers guess the file type, which can turn uploads into executable scripts."), L("Adicionar o cabeçalho X-Content-Type-Options: nosniff.", "Add the header X-Content-Type-Options: nosniff."));

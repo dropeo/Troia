@@ -57,3 +57,28 @@ test("script-src-elem and script-src-attr replace script-src", () => {
   assert.ok(!csp("script-src 'self'; script-src-elem 'self' https://cdn.example").some((t) => t.startsWith("CSP")));
   assert.ok(!csp("script-src *; script-src-elem 'self'; script-src-attr 'none'").includes("CSP does not limit scripts"));
 });
+
+test("a frame policy that lets everyone in is not clickjacking protection", () => {
+  const open = (h) => titles(check(h)).includes("No clickjacking protection");
+  assert.equal(open({ "x-frame-options": "ALLOWALL" }), true);
+  assert.equal(open({ "content-security-policy": "frame-ancestors *", "x-frame-options": "DENY" }), true);
+  assert.equal(open({ "x-frame-options": "sameorigin" }), false);
+  assert.equal(open({ "content-security-policy": "frame-ancestors 'self' https://a.example" }), false);
+});
+
+test("a wildcard host with a scheme or a port still means any site", () => {
+  const csp = (v) => titles(check({ "content-security-policy": v }));
+  for (const any of ["https://*", "http://*", "*:443", "https://*:*"]) {
+    assert.ok(csp(`script-src ${any}`).includes("CSP does not limit scripts"), any);
+    assert.ok(csp(`frame-ancestors ${any}`).includes("No clickjacking protection"), any);
+  }
+  assert.ok(!csp("script-src https://*.example.com").includes("CSP does not limit scripts"));
+  assert.ok(!csp("frame-ancestors https://*.example.com").includes("No clickjacking protection"));
+});
+
+test("several CSP headers are read as separate policies", () => {
+  const r = check([["content-security-policy", "default-src 'self'"], ["content-security-policy", "frame-ancestors 'none'"]]);
+  assert.ok(!titles(r).includes("No clickjacking protection"));
+  assert.ok(!titles(r).some((t) => t.includes("CSP") || t.includes("Content-Security-Policy")));
+  assert.ok(titles(check([["content-security-policy", "script-src *"], ["content-security-policy", "img-src 'self'"]])).includes("CSP does not limit scripts"));
+});
