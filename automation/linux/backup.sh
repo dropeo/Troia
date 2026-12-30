@@ -33,6 +33,7 @@ die() { MSG=$2; echo "error: $2" >&2; exit "$1"; }
 backup() {
   local mode=$1 src=$2 keep=${3:-2} chain n archive snar
   [ -d "$src" ] || die 1 "source $src not found"
+  umask 077   # archives hold a copy of every file, so only their owner may read them (not set for restore: tar would apply it)
   mkdir -p "$REPO"
   if [ "$mode" = full ]; then
     chain="$REPO/chain-$(date -u +%Y%m%dT%H%M%S)"
