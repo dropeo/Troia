@@ -24,7 +24,7 @@ SERVICE_KEY = os.environ.get("AI_SERVICE_KEY", "")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "")  # empty = no LLM in this deployment
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
 
-app = FastAPI(title="CyberShield AI", docs_url=None, redoc_url=None)  # no public API explorer
+app = FastAPI(title="CyberShield AI", docs_url=None, redoc_url=None, openapi_url=None)  # no public API explorer or schema
 model = load(str(MODEL_DIR / "model.pt"))
 metrics = json.loads((MODEL_DIR / "metrics.json").read_text())
 

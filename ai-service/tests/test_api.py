@@ -37,3 +37,7 @@ def test_report_without_llm_is_503_not_a_fake_report():
 def test_metrics_are_published():
     m = client.get("/metrics", headers=KEY).json()
     assert 0 < m["accuracy"] <= 1 and "confusionMatrix" in m
+
+
+def test_api_description_is_not_public():
+    assert client.get("/openapi.json").status_code == 404
