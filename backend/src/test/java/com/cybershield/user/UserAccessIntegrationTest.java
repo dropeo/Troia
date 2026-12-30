@@ -49,6 +49,14 @@ class UserAccessIntegrationTest {
     }
 
     @Test
+    void passwordLongerThanBcryptAcceptsIsRefused() throws Exception {
+        mvc.perform(post("/api/users").header("Authorization", login("admin", "admin123")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"long.password\",\"password\":\"" + "a".repeat(73) + "\",\"role\":\"ANALYST\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
     void builtInAndOwnAccountsAreProtected() throws Exception {
         String admin = login("admin", "admin123");
         String users = mvc.perform(get("/api/users").header("Authorization", admin)).andReturn().getResponse().getContentAsString();

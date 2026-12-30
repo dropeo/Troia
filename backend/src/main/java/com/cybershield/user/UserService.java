@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
@@ -20,6 +21,8 @@ public class UserService {
     /** Demo accounts used to sign in to the public demo: nobody can lock them out. */
     static final Set<String> BUILT_IN = Set.of("admin", "analyst");
     static final int MAX_USERS = 50;
+    /** bcrypt only uses 72 bytes, and Spring refuses to hash more. */
+    static final int MAX_PASSWORD_BYTES = 72;
 
     private final UserRepository repository;
     private final PasswordEncoder encoder;
@@ -33,6 +36,9 @@ public class UserService {
 
     @Transactional
     public UserDto create(CreateUserRequest req, String actor) {
+        if (req.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long (maximum 72 bytes)");
+        }
         if (repository.existsByUsername(req.username())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username já existe");
         }
