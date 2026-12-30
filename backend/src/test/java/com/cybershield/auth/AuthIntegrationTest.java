@@ -38,6 +38,13 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void oversizedUsernameIsRefusedBeforeTheLogin() throws Exception {
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"" + "a".repeat(51) + "\",\"password\":\"x\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void protectedEndpointWithoutTokenReturns401() throws Exception {
         mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
     }
