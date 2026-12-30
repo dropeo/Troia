@@ -20,8 +20,9 @@ report() {
   local code=$?
   if [ -n "${SHIELD_URL:-}" ] && [ -n "${SHIELD_AGENT_KEY:-}" ] && [[ "$MODE" =~ ^(full|incremental|differential|restore)$ ]]; then
     local dur; dur=$(echo "$(date +%s.%N) - $START" | bc 2>/dev/null || echo 0)
+    # The key goes in through a file descriptor: as an argument, any user could read it in the process list
     curl -s -m 10 -o /dev/null -X POST "${SHIELD_URL%/}/api/automation/runs" \
-      -H "Content-Type: application/json" -H "X-Agent-Key: $SHIELD_AGENT_KEY" \
+      -H "Content-Type: application/json" -H @<(printf 'X-Agent-Key: %s\n' "$SHIELD_AGENT_KEY") \
       -d "{\"host\":\"$(hostname -s)\",\"script\":\"backup.sh\",\"mode\":\"$MODE\",\"exitCode\":$code,\"files\":$FILES,\"bytes\":$BYTES,\"durationSec\":${dur:-0},\"message\":\"${MSG//\"/}\"}" || true
   fi
 }

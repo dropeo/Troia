@@ -20,3 +20,14 @@ sleep 1; ./backup.sh full "$SRC" "$REPO" 2; sleep 1; ./backup.sh full "$SRC" "$R
 # Backups hold a copy of every file: only their owner may read them, and a restore keeps the original permissions
 [ -z "$(find "$REPO" -perm /077)" ] && echo "PASS: repository is private" || { echo "FAIL: others can read the backups"; exit 1; }
 [ "$(stat -c%a "$D/out/c.txt")" = "$(stat -c%a "$SRC/c.txt")" ] && echo "PASS: restore keeps permissions"
+# The agent key must reach curl without being an argument, which every user can see in the process list
+mkdir "$D/bin"
+cat > "$D/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$CURL_LOG.args"
+for a in "$@"; do case $a in @*) cat "${a#@}" > "$CURL_LOG.header" ;; esac; done
+STUB
+chmod +x "$D/bin/curl"
+sleep 1; CURL_LOG="$D/curl" PATH="$D/bin:$PATH" SHIELD_URL=http://localhost SHIELD_AGENT_KEY=secret-key ./backup.sh full "$SRC" "$REPO" 2
+if grep -q secret-key "$D/curl.args"; then echo "FAIL: key visible in the process list"; exit 1; fi
+grep -qx "X-Agent-Key: secret-key" "$D/curl.header" && echo "PASS: key sent but not visible"
