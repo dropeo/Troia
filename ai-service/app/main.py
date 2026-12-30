@@ -30,8 +30,8 @@ metrics = json.loads((MODEL_DIR / "metrics.json").read_text())
 
 
 def require_key(x_service_key: str = Header(default="")):
-    # Constant-time compare; with no key configured the service refuses every protected call
-    if not SERVICE_KEY or not secrets.compare_digest(x_service_key, SERVICE_KEY):
+    # Constant-time compare, in bytes because compare_digest refuses text with non-ASCII characters; with no key configured the service refuses every protected call
+    if not SERVICE_KEY or not secrets.compare_digest(x_service_key.encode(), SERVICE_KEY.encode()):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 

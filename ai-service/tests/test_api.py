@@ -41,3 +41,9 @@ def test_metrics_are_published():
 
 def test_api_description_is_not_public():
     assert client.get("/openapi.json").status_code == 404
+
+
+def test_key_with_other_characters_is_refused_not_an_error():
+    quiet = TestClient(app, raise_server_exceptions=False)
+    r = quiet.post("/classify", json={"request": "/"}, headers={"X-Service-Key": "chave-é".encode("latin-1")})
+    assert r.status_code == 401
