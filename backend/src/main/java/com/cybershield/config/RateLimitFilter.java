@@ -9,6 +9,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
@@ -65,7 +66,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private static Rule match(HttpServletRequest req) {
-        String path = req.getRequestURI();
+        // Decoded, as the controllers see it: getRequestURI() is raw, so /api/auth/%6Cogin would skip the login limit
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(req);
         for (Rule r : RULES) {
             if ((r.method() == null || r.method().equals(req.getMethod())) && path.startsWith(r.prefix())) return r;
         }

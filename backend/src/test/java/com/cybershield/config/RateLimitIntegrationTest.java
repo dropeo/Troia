@@ -8,6 +8,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.net.URI;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -33,5 +35,16 @@ class RateLimitIntegrationTest {
         mvc.perform(post("/api/auth/login").header("X-Forwarded-For", "203.0.113.100")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"z\",\"password\":\"y\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void encodingThePathDoesNotAvoidTheLoginLimit() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(post(URI.create("/api/auth/%6Cogin")).header("X-Forwarded-For", "203.0.113.101")
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"u" + i + "\",\"password\":\"y\"}"));
+        }
+        mvc.perform(post(URI.create("/%61pi/auth/login")).header("X-Forwarded-For", "203.0.113.101")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"u10\",\"password\":\"y\"}"))
+                .andExpect(status().isTooManyRequests());
     }
 }
