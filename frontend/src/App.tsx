@@ -46,6 +46,13 @@ export default function App() {
     return () => clearTimeout(id);
   }, [session]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   function handleLogin(s: LoginResponse) {
     saveSession(s);
     setSession(s);
@@ -80,9 +87,10 @@ export default function App() {
           ))}
         </nav>
       </aside>
+      {menuOpen && <div className="backdrop" onClick={() => setMenuOpen(false)} />}
       <div className="main">
         <header className="topbar">
-          <button className="ghost menu-btn" aria-label={tr("Abrir menu", "Open menu")} onClick={() => setMenuOpen(!menuOpen)}>☰</button>
+          <button className="ghost menu-btn" aria-label={tr("Abrir menu", "Open menu")} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button>
           <div className="page-title">
             <h1>{tr(current.pt, current.en)}</h1>
             <span className="muted">{tr(current.descPt, current.descEn)}</span>

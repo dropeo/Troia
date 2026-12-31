@@ -183,8 +183,9 @@ td code, li code { word-break: break-all; }
 /* Celular: barra do topo em duas linhas, navegação ocupa a largura toda */
 @media (max-width: 640px) {
   .shell { grid-template-columns: 1fr; }
-  .sidebar { position: fixed; z-index: 20; width: 250px; transform: translateX(-100%); transition: transform .2s ease; }
-  .menu-open .sidebar { transform: none; box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); }
+  .sidebar { position: fixed; z-index: 20; width: 264px; visibility: hidden; transform: translateX(-100%); transition: transform .2s ease, visibility .2s; }
+  .backdrop { position: fixed; inset: 0; z-index: 15; background: rgba(0,0,0,.55); }
+  .menu-open .sidebar { transform: none; visibility: visible; }
   .menu-btn { display: inline-block; }
   .topbar { height: auto; gap: 10px; padding: 10px 14px; }
   .page-title .muted, .topbar .user-name, .topbar .badge.role { display: none; }
