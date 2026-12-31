@@ -21,7 +21,11 @@ export default function Incidents({ role }: { role: string }) {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  async function select(id: number) { setError(null); setText(""); setSelected(await getIncident(id)); }
+  async function select(id: number) {
+    setError(null);
+    setText("");
+    try { setSelected(await getIncident(id)); } catch (e) { setError(td((e as Error).message)); }
+  }
 
   async function act(action: "ack" | "notes" | "escalate" | "resolve") {
     if (!selected) return;
