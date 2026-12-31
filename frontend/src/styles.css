@@ -300,3 +300,8 @@ pre.cmd { white-space: pre-wrap; word-break: break-all; background: rgba(255,255
 /* Overview: a zero is good news, it does not shout in red */
 .kpi.zero { --tone: var(--border); }
 .kpi.zero strong { color: var(--muted); }
+
+/* Menu headings */
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-group + .nav-group { margin-top: 16px; }
+.nav-heading { padding: 0 10px 4px; font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #6f7e7c; }

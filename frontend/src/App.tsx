@@ -4,7 +4,7 @@ import Login from "./components/Login";
 import { Icon } from "./components/Icon";
 import LangSwitch from "./components/LangSwitch";
 import { tr, useLang } from "./i18n";
-import { GO_EVENT, PAGES, PageId } from "./pages";
+import { GO_EVENT, GROUPS, PAGES, PageId } from "./pages";
 
 // Cada aba vira um chunk separado: o login abre sem baixar os gráficos
 const loadDashboard = () => import("./components/Dashboard");
@@ -90,13 +90,18 @@ export default function App() {
       <aside className="sidebar" aria-label={tr("Navegação", "Navigation")}>
         <div className="brand"><Icon name="shield" size={22} /> CyberShield <span className="v2">AI v2</span></div>
         <nav>
-          {PAGES.map((p) => (
-            <button key={p.id} className={p.id === page ? "nav-item active" : "nav-item"}
-              aria-current={p.id === page ? "page" : undefined} onClick={() => go(p.id)}>
-              <Icon name={p.icon} size={18} />
-              <span>{tr(p.pt, p.en)}</span>
-              {p.phase > 1 && <span className="soon">{tr("fase", "phase")} {p.phase}</span>}
-            </button>
+          {GROUPS.map((g) => (
+            <div key={g.id} className="nav-group" role="group" aria-label={tr(g.pt, g.en)}>
+              <span className="nav-heading" aria-hidden="true">{tr(g.pt, g.en)}</span>
+              {PAGES.filter((p) => p.group === g.id).map((p) => (
+                <button key={p.id} className={p.id === page ? "nav-item active" : "nav-item"}
+                  aria-current={p.id === page ? "page" : undefined} onClick={() => go(p.id)}>
+                  <Icon name={p.icon} size={18} />
+                  <span>{tr(p.pt, p.en)}</span>
+                  {p.phase > 1 && <span className="soon">{tr("fase", "phase")} {p.phase}</span>}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
       </aside>
