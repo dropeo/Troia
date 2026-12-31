@@ -1,6 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { DEMO, login, LoginResponse, wakeApi } from "../api";
-import { Icon } from "./Icon";
 import { tilt } from "../tilt";
 import LangSwitch from "./LangSwitch";
 import { td, tr } from "../i18n";
@@ -44,18 +43,16 @@ export default function Login({ onLogin }: { onLogin: (s: LoginResponse) => void
             </svg>
           ))}
         </div>
-        <h1><Icon name="shield" size={26} /> CyberShield</h1>
+        <h1>CyberShield</h1>
         <p className="muted">{tr("Plataforma SIEM · dados simulados", "SIEM platform · simulated data")}</p>
-        <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} aria-label={tr("Usuário", "Username")} placeholder={tr("Usuário", "Username")} value={username} onChange={(e) => setUsername(e.target.value)} />
-        <input
+        <label>{tr("Usuário", "Username")}<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} /></label>
+        <label>{tr("Palavra-passe", "Password")}<input
           type="password"
           name="password"
           autoComplete="current-password"
-          aria-label={tr("Palavra-passe", "Password")}
-          placeholder={tr("Palavra-passe", "Password")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-        />
+        /></label>
         <button type="submit" className="primary" disabled={busy} aria-busy={busy}>
           {busy ? tr("A entrar…", "Signing in…") : tr("Entrar", "Sign in")}
         </button>
