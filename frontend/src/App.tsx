@@ -88,7 +88,7 @@ export default function App() {
             <span className="muted">{tr(current.descPt, current.descEn)}</span>
           </div>
           <div className="user">
-            {session.username} <span className="badge role">{session.role}</span>
+            <span className="user-name">{session.username}</span> <span className="badge role">{session.role}</span>
             <LangSwitch />
             <button className="ghost" aria-label={tr("Sair", "Sign out")} onClick={handleLogout}><Icon name="logout" size={18} /></button>
           </div>
