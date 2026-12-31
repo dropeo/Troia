@@ -320,3 +320,7 @@ pre.cmd { white-space: pre-wrap; word-break: break-all; background: rgba(255,255
 .skip { position: fixed; left: 12px; top: -60px; z-index: 30; padding: 10px 16px; border-radius: var(--radius); background: var(--primary); color: var(--primary-ink); font-weight: 600; }
 .skip:focus { top: 12px; }
 .content:focus { outline: none; }
+
+/* The title of a clickable row is a button, so the keyboard can open it too */
+.row-link { border: 0; padding: 0; color: inherit; font-size: inherit; text-align: left; white-space: inherit; }
+.row-link:hover { text-decoration: underline; text-underline-offset: 3px; }

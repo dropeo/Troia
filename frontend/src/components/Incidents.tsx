@@ -77,7 +77,7 @@ export default function Incidents({ role }: { role: string }) {
               <tbody>
                 {list.map((i) => (
                   <tr key={i.id} className={inc?.id === i.id ? "selected" : ""} onClick={() => select(i.id)} style={{ cursor: "pointer" }}>
-                    <td>{i.id}</td><td>{i.title}</td><td>{i.priority}</td>
+                    <td>{i.id}</td><td><button className="row-link" onClick={(e) => { e.stopPropagation(); select(i.id); }}>{i.title}</button></td><td>{i.priority}</td>
                     <td><span className={`status-pill ${i.status === "RESOLVED" ? "on" : i.status === "OPEN" ? "err" : "sim"}`}>{i.status}</span></td>
                     <td>N{i.level}</td><td>{i.assignee ?? "—"}</td>
                     <td className={i.overdue ? "fail" : ""}>{i.status === "RESOLVED" ? when(i.resolvedAt) : when(i.dueAt)}{i.overdue ? " ⚠" : ""}</td>
@@ -103,8 +103,8 @@ export default function Incidents({ role }: { role: string }) {
           <p className="muted small">{tr("Um incidente novo vai para o nível 1; ao escalar, passa para quem está de prevenção no nível seguinte.", "A new incident goes to level 1; escalating hands it to the on-call person of the next level.")}</p>
           <form onSubmit={create} className="stack">
             <h4>{tr("Abrir incidente manual", "Open a manual incident")}</h4>
-            <input required maxLength={150} placeholder={tr("Título", "Title")} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value as Priority })}>
+            <input required maxLength={150} aria-label={tr("Título", "Title")} placeholder={tr("Título", "Title")} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <select aria-label={tr("Prioridade", "Priority")} value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value as Priority })}>
               {(Object.keys(PRIORITY_HELP) as Priority[]).map((p) => <option key={p} value={p}>{p} · SLA {PRIORITY_HELP[p]}</option>)}
             </select>
             <button className="primary small">{tr("Abrir", "Open")}</button>
@@ -126,7 +126,7 @@ export default function Incidents({ role }: { role: string }) {
           </ol>
           {inc.status !== "RESOLVED" ? (
             <div className="stack">
-              <textarea rows={2} maxLength={1000} placeholder={tr("Nota, motivo do escalamento ou resolução", "Note, escalation reason or resolution")} value={text} onChange={(e) => setText(e.target.value)} />
+              <textarea rows={2} maxLength={1000} aria-label={tr("Texto", "Text")} placeholder={tr("Nota, motivo do escalamento ou resolução", "Note, escalation reason or resolution")} value={text} onChange={(e) => setText(e.target.value)} />
               <div className="row">
                 {inc.status === "OPEN" && <button className="ghost small" onClick={() => act("ack")}>{tr("Assumir", "Acknowledge")}</button>}
                 <button className="ghost small" onClick={() => act("notes")}>{tr("Adicionar nota", "Add note")}</button>
