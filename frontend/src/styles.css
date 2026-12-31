@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   /* Night variant of the portfolio's private-banking palette */
   /* v2: SOC palette, near-black panels with a teal accent */
   --bg: #0a0d0e; --panel: #111618; --panel-2: #172022; --border: #222b2d; --text: #e4ebea; --muted: #869593;
@@ -108,6 +109,10 @@ th { color: var(--muted); font-size: .72rem; font-weight: 600; letter-spacing: .
 .login h1 { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.7rem; color: #f2f6f5; }
 .login h1 .svg-icon { color: var(--primary); }
 input { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); transition: border-color .15s, box-shadow .15s; }
+select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
+select { padding: 9px 12px; font-size: .9rem; }
+textarea { padding: 10px 12px; resize: vertical; }
+select:focus-visible, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(25,194,166,.15); }
 input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(25,194,166,.15); }
 
 /* ---- scanner ---- */
