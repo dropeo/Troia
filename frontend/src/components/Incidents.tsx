@@ -60,7 +60,7 @@ export default function Incidents({ role }: { role: string }) {
 
   return (
     <>
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
       <div className="kpis">
         <div className="card kpi"><span>{tr("Abertos", "Open")}</span><strong>{open.length}</strong></div>
         <div className="card kpi critical"><span>{tr("Fora do SLA", "Past SLA")}</span><strong>{open.filter((i) => i.overdue).length}</strong></div>

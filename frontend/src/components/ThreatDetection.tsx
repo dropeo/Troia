@@ -25,7 +25,7 @@ export default function ThreatDetection() {
 
   return (
     <>
-      {error && <div className="card error">{error}</div>}
+      {error && <div role="alert" className="card error">{error}</div>}
       <section className="card">
         <h3 className="panel-title"><Icon name="radar" size={16} />{tr("Classificar um pedido HTTP", "Classify an HTTP request")}</h3>
         <form className="classify-form" onSubmit={run}>

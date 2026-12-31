@@ -56,7 +56,7 @@ export default function AiReports() {
         </div>
         {busy && <p className="muted small">{tr("A gerar no CPU local, pode demorar até 1 minuto…", "Generating on local CPU, this can take up to a minute…")}</p>}
       </section>
-      {error && <div className="card error">{error}</div>}
+      {error && <div role="alert" className="card error">{error}</div>}
       {report && (
         <section className="card">
           <h3 className="panel-title"><Icon name="file" size={16} />{report.title}<span className="status-pill on">{report.model}</span></h3>

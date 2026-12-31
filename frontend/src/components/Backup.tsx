@@ -22,7 +22,7 @@ export default function Backup() {
     getVeeamAgentRuns().then(setAgentRuns).catch(() => setAgentRuns([]));   // optional section: never blocks the page
   }, []);
 
-  if (error) return <div className="card error">{error}</div>;
+  if (error) return <div role="alert" className="card error">{error}</div>;
   if (!data) return <div className="card skeleton" role="status" aria-label={tr("A carregar", "Loading")} />;
 
   const total = data.success + data.warning + data.failed;

@@ -81,7 +81,7 @@ export default function Dashboard({ onOpen }: { onOpen?: (id: PageId) => void })
 
   return (
     <>
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
 
       <section className="kpis">
         <div className="card kpi">

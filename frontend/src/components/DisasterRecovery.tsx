@@ -45,7 +45,7 @@ export default function DisasterRecovery({ role }: { role: string }) {
 
   return (
     <>
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
       <div className="kpis">
         <div className="card kpi"><span>{tr("Testes de restore reais", "Real restore tests")}</span><strong>{real.length}</strong></div>
         <div className="card kpi ok"><span>{tr("Dentro do RTO", "Within RTO")}</span><strong>{passed}</strong></div>

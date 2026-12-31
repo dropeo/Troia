@@ -52,7 +52,7 @@ export default function Automation() {
 
   return (
     <>
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
       <section className="card">
         <h3 className="panel-title"><Icon name="database" size={16} />{tr("Verificação de backups", "Backup check")}</h3>
         <p className="muted small">{tr(

@@ -37,7 +37,7 @@ export default function BackupPolicies({ role }: { role: string }) {
 
   return (
     <>
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
       <section className="card table-wrap">
         <h3 className="panel-title"><Icon name="database" size={16} />{tr("Políticas de backup", "Backup policies")}</h3>
         <table>

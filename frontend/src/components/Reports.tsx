@@ -23,7 +23,7 @@ export default function Reports() {
       .catch((e) => setError(td(e.message)));
   }, []);
 
-  if (error) return <div className="card error">{error}</div>;
+  if (error) return <div role="alert" className="card error">{error}</div>;
   if (!data) return <div className="card skeleton" role="status" aria-label={tr("A gerar", "Generating")} />;
 
   const since = Date.now() - DAYS * 86_400_000;

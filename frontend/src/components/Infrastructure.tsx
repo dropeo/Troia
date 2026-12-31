@@ -33,7 +33,7 @@ export default function Infrastructure() {
     return () => clearInterval(t);
   }, []);
 
-  if (error) return <div className="card error">{error}</div>;
+  if (error) return <div role="alert" className="card error">{error}</div>;
   if (!data) return <div className="card skeleton" role="status" aria-label={tr("A carregar", "Loading")} />;
   const up = data.hosts.filter((h) => h.available).length;
   const cpu = data.hosts.filter((h) => h.cpuPct != null);

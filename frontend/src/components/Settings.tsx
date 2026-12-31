@@ -38,7 +38,7 @@ export default function Settings({ role, me }: { role: string; me: string }) {
 
   return (
     <>
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
       <section className="card table-wrap">
         <h3 className="panel-title"><Icon name="gear" size={16} />{tr("Utilizadores e perfis", "Users and roles")}</h3>
         <table>
