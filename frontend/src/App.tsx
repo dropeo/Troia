@@ -120,7 +120,7 @@ export default function App() {
           </div>
         </header>
         <main className="content">
-          <Suspense fallback={null}>
+          <Suspense fallback={<div className="card skeleton" role="status" aria-label={tr("A carregar", "Loading")} />}>
             {page === "overview" && <Dashboard onOpen={go} />}
             {page === "security" && (
               <>

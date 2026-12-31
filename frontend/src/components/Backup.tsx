@@ -23,7 +23,7 @@ export default function Backup() {
   }, []);
 
   if (error) return <div className="card error">{error}</div>;
-  if (!data) return <div className="card muted">{tr("A carregar…", "Loading…")}</div>;
+  if (!data) return <div className="card skeleton" role="status" aria-label={tr("A carregar", "Loading")} />;
 
   const total = data.success + data.warning + data.failed;
   const now = Date.now();

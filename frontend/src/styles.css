@@ -311,3 +311,6 @@ pre.cmd { white-space: pre-wrap; word-break: break-all; background: rgba(255,255
 .login p { margin: 0; }
 .login > .primary { padding: 11px 16px; margin-top: 4px; }
 @media (max-width: 640px) { .card.login { padding: 32px 22px 24px; } }
+
+.skeleton { min-height: 220px; background: linear-gradient(90deg, var(--panel), var(--panel-2), var(--panel)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }

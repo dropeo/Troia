@@ -24,7 +24,7 @@ export default function Reports() {
   }, []);
 
   if (error) return <div className="card error">{error}</div>;
-  if (!data) return <div className="card muted">{tr("A gerar…", "Generating…")}</div>;
+  if (!data) return <div className="card skeleton" role="status" aria-label={tr("A gerar", "Generating")} />;
 
   const since = Date.now() - DAYS * 86_400_000;
   const recent = <T,>(rows: T[], at: (r: T) => string | null) => rows.filter((r) => { const t = at(r); return t != null && Date.parse(t) >= since; });
