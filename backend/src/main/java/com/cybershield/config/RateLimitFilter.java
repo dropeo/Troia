@@ -14,6 +14,7 @@ import org.springframework.web.util.UrlPathHelper;
 import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 /**
  * Fixed-window rate limit per client IP, applied before authentication.
@@ -76,8 +77,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     // Behind Vercel and Render the client address is the first X-Forwarded-For entry.
     // shortcut: a client can forge that header to get a fresh bucket; trust only the proxy's entry if this becomes a real target.
+    // Anything that is not shaped like an address is ignored: it is kept in memory as a key, so it must stay short.
+    private static final Pattern ADDRESS = Pattern.compile("[0-9A-Fa-f:.]{2,45}");
+
     public static String clientIp(HttpServletRequest req) {
         String xff = req.getHeader("X-Forwarded-For");
-        return xff != null && !xff.isBlank() ? xff.split(",")[0].trim() : req.getRemoteAddr();
+        String first = xff == null ? "" : xff.split(",", 2)[0].trim();
+        return ADDRESS.matcher(first).matches() ? first : req.getRemoteAddr();
     }
 }
