@@ -286,6 +286,7 @@ tr.selected td { background: rgba(25, 194, 166, .08); }
 
 /* Report: printable on white paper, without the app shell */
 .report h3 { margin: 0 0 10px; }
+.report .kpi { padding-left: 14px; }
 @media print {
   .sidebar, .topbar, .no-print { display: none !important; }
   .shell, .main, .content { display: block !important; margin: 0 !important; padding: 0 !important; }
