@@ -25,11 +25,19 @@ const Settings = lazy(() => import("./components/Settings"));
 const Reports = lazy(() => import("./components/Reports"));
 const Incidents = lazy(() => import("./components/Incidents"));
 const Planned = lazy(() => import("./components/Planned"));
+const pageFromUrl = (): PageId => PAGES.find((p) => p.id === window.location.hash.slice(1))?.id ?? "overview";
+
 export default function App() {
   const lang = useLang();
-  useEffect(() => { document.title = tr("CyberShield · SIEM", "CyberShield · SIEM"); }, [lang]);
   const [session, setSession] = useState<LoginResponse | null>(loadSession());
-  const [page, setPage] = useState<PageId>("overview");
+  // The page lives in the address: reload keeps it, and the browser's Back button moves between pages
+  const [page, setPageState] = useState<PageId>(pageFromUrl);
+  const setPage = (id: PageId) => { if (id !== pageFromUrl()) window.location.hash = id; setPageState(id); };
+  useEffect(() => {
+    const onHash = () => setPageState(pageFromUrl());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Lets a page link to another one (e.g. "View incident") without passing callbacks through every component
@@ -52,6 +60,11 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
+
+  useEffect(() => {
+    const p = PAGES.find((x) => x.id === page)!;
+    document.title = session && page !== "overview" ? `${tr(p.pt, p.en)} · CyberShield` : "CyberShield · SIEM";
+  }, [lang, session, page]);
 
   function handleLogin(s: LoginResponse) {
     saveSession(s);
