@@ -67,11 +67,12 @@ button { transition: background .15s, border-color .15s, color .15s, transform 1
   tbody tr:hover td { background: rgba(255,255,255,.03); }
 }
 
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 16px; }
+td .status-pill { margin: 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 16px; }
 .kpi { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .kpi { --tone: var(--primary); overflow: hidden; }
 .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tone); }
-.kpi > span:first-child, .kpi .muted { font-size: .72rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
+.kpi > span:first-child, .kpi .muted { color: var(--muted); font-size: .72rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
 .kpi strong { font: 500 2.2rem/1.1 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
 .kpi.critical { --tone: var(--critical); }
 .kpi.medium { --tone: var(--medium); }
