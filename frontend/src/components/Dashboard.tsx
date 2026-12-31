@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { locale, td, tr } from "../i18n";
 import { Alert, BackupOverview, IntegrationStatus, getInfra, SecurityEvent, Severity, Summary, getAlerts, getBackup, getEvents, getSummary, resolveAlert } from "../api";
 import Donut from "./Donut";
 import { Icon } from "./Icon";
 import { PAGES, PageId } from "../pages";
+
+// The chart library is most of the download: figures and alerts do not wait for it
+const HourlyChart = lazy(() => import("./HourlyChart"));
 
 const SEV_COLOR: Record<Severity, string> = { CRITICAL: "var(--critical)", HIGH: "var(--high)", MEDIUM: "var(--medium)", LOW: "var(--ok)" };
 const PILL = { CONNECTED: "on", SIMULATION: "sim", DISCONNECTED: "off", ERROR: "err" } as const;
@@ -77,12 +79,6 @@ export default function Dashboard({ onOpen }: { onOpen?: (id: PageId) => void })
     }
   }
 
-  const chartData =
-    summary?.hourly.map((h) => ({
-      hora: new Date(h.hour).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }),
-      eventos: h.count,
-    })) ?? [];
-
   return (
     <>
       {error && <p className="error">{error}</p>}
@@ -145,21 +141,7 @@ export default function Dashboard({ onOpen }: { onOpen?: (id: PageId) => void })
         <section className="card span2">
           <h3 className="panel-title"><Icon name="traffic" size={16} />{tr("Atividade por hora (últimas 24h)", "Activity per hour (last 24h)")}</h3>
           <div className="chart-box">
-            <ResponsiveContainer>
-              <AreaChart data={chartData}>
-                <defs>
-                  <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#19c2a6" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="#19c2a6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="#222b2d" />
-                <XAxis dataKey="hora" stroke="#869593" fontSize={12} tickLine={false} />
-                <YAxis allowDecimals={false} stroke="#869593" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ background: "#111618", border: "1px solid #222b2d", borderRadius: 8 }} />
-                <Area type="monotone" dataKey="eventos" name={tr("eventos", "events")} stroke="#19c2a6" strokeWidth={2} fill="url(#teal)" />
-              </AreaChart>
-            </ResponsiveContainer>
+            <Suspense fallback={null}><HourlyChart hourly={summary?.hourly ?? []} /></Suspense>
           </div>
         </section>
 
