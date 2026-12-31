@@ -87,6 +87,7 @@ export default function App() {
 
   return (
     <div className={menuOpen ? "shell menu-open" : "shell"}>
+      <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }}>{tr("Saltar para o conteúdo", "Skip to the content")}</a>
       <aside className="sidebar" aria-label={tr("Navegação", "Navigation")}>
         <div className="brand"><Icon name="shield" size={22} /> CyberShield <span className="v2">AI v2</span></div>
         <nav>
@@ -119,7 +120,7 @@ export default function App() {
             <button className="ghost" aria-label={tr("Sair", "Sign out")} onClick={handleLogout}><Icon name="logout" size={18} /></button>
           </div>
         </header>
-        <main className="content">
+        <main className="content" id="content" tabIndex={-1}>
           <Suspense fallback={<div className="card skeleton" role="status" aria-label={tr("A carregar", "Loading")} />}>
             {page === "overview" && <Dashboard onOpen={go} />}
             {page === "security" && (

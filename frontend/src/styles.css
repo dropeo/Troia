@@ -315,3 +315,8 @@ pre.cmd { white-space: pre-wrap; word-break: break-all; background: rgba(255,255
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* First stop of the Tab key: jumps over the menu */
+.skip { position: fixed; left: 12px; top: -60px; z-index: 30; padding: 10px 16px; border-radius: var(--radius); background: var(--primary); color: var(--primary-ink); font-weight: 600; }
+.skip:focus { top: 12px; }
+.content:focus { outline: none; }
