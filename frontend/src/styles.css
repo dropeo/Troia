@@ -294,3 +294,7 @@ tr.selected td { background: rgba(25, 194, 166, .08); }
 pre.cmd { white-space: pre-wrap; word-break: break-all; background: rgba(255,255,255,.04); padding: 6px 8px; border-radius: 6px; margin: 8px 0; }
 .checklist { list-style: none; padding: 0; }
 .checklist label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+
+/* Overview: a zero is good news, it does not shout in red */
+.kpi.zero { --tone: var(--border); }
+.kpi.zero strong { color: var(--muted); }
