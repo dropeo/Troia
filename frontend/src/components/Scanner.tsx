@@ -1,4 +1,5 @@
-import { FormEvent, useState } from "react";
+import { CSSProperties, FormEvent, useState } from "react";
+import { Icon } from "./Icon";
 import { locale, tr } from "../i18n";
 import { Finding, FindingSeverity, ScanResult, scanSite } from "../api";
 
@@ -55,6 +56,11 @@ export default function Scanner() {
         </p>
         <form className="scan-form" onSubmit={handleSubmit}>
           <input
+            name="url"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-label={tr("Endereço do site", "Site address")}
             placeholder={tr("exemplo.pt ou https://exemplo.pt", "example.com or https://example.com")}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -77,7 +83,7 @@ export default function Scanner() {
       {result && (
         <>
           <section className="card result-head">
-            <div className={`grade ${gradeClass(result.grade)}`}>
+            <div className={`grade ${gradeClass(result.grade)}`} style={{ "--score": result.score } as CSSProperties}>
               <span>{result.grade}</span>
               <small>{result.score}/100</small>
             </div>
@@ -119,7 +125,7 @@ export default function Scanner() {
           <section className="card">
             <h2>{tr("Vulnerabilidades e más configurações", "Vulnerabilities and misconfigurations")} ({result.findings.length})</h2>
             {result.findings.length === 0 ? (
-              <p className="muted">{tr("Nada encontrado nesta análise passiva.", "Nothing found in this passive check.")} 🎉</p>
+              <p className="muted">{tr("Nada encontrado nesta análise passiva.", "Nothing found in this passive check.")}</p>
             ) : (
               result.findings.map((f, i) => <FindingCard key={i} f={f} />)
             )}
@@ -128,7 +134,7 @@ export default function Scanner() {
           {result.passedChecks.length > 0 && (
             <section className="card">
               <h2>{tr("O que está bem", "What is fine")} ({result.passedChecks.length})</h2>
-              <ul className="passed">{result.passedChecks.map((p, i) => <li key={i}>✅ {p}</li>)}</ul>
+              <ul className="passed">{result.passedChecks.map((p, i) => <li key={i}><Icon name="check" size={16} /> {p}</li>)}</ul>
             </section>
           )}
 
