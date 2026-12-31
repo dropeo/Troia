@@ -1,0 +1,5 @@
+Contact: https://github.com/dropeo/Troia/issues
+Expires: 2027-12-31T00:00:00.000Z
+Preferred-Languages: en, pt
+Canonical: https://shield-v2-tau.vercel.app/.well-known/security.txt
+Policy: https://github.com/dropeo/Troia/blob/main/SECURITY.md
