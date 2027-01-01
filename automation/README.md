@@ -5,7 +5,7 @@ They never modify the data they protect: backups only read the source, and resto
 
 | Script | What it does | Exit codes |
 |---|---|---|
-| `linux/backup.sh` | File backup for Linux (GNU tar): **full, incremental and differential** points, SHA-256 per point, retention by chain, verified restore | 0 ok · 1 usage · 2 checksum mismatch · 3 no full yet |
+| `linux/backup.sh` | File backup for Linux (GNU tar): **full, incremental and differential** points, SHA-256 per point, retention by chain, verified restore | 0 ok · 1 usage · 2 checksum mismatch · 3 no full yet · 4 tar failed, nothing kept |
 | `powershell/Backup-Files.ps1` | The same for Windows (ZIP + manifest, so deleted files stay deleted after a restore) | same as above |
 | `powershell/Test-PostgresRestore.ps1` | Full `pg_dump` backup + SHA-256, restore into a scratch database, row-count verification, measured RTO, JSON report | 0 verified · 1 mismatch/failure |
 | `powershell/Send-VeeamAgentRuns.ps1` | Reads Veeam Agent for Windows job results from the Windows event log (event 190) and sends them to the Backup page | 0 ok · 1 not configured · 2 some runs not sent |

@@ -10,7 +10,7 @@
 #                              02-differential.tar.gz changes since the full
 #                              *.sha256, level0.snar (state at the full), latest.snar (state at the last point)
 # Restore = full + the latest differential + the incrementals after it, each checked with SHA-256 first.
-# Exit codes: 0 ok, 1 usage, 2 checksum mismatch, 3 nothing to restore / no full yet.
+# Exit codes: 0 ok, 1 usage, 2 checksum mismatch, 3 nothing to restore / no full yet, 4 tar failed (nothing is kept).
 # Optional: with SHIELD_URL and SHIELD_AGENT_KEY set, every run (success or failure) is reported to
 # CyberShield's Automation Center. A reporting failure never changes the backup's own result.
 set -euo pipefail
@@ -32,6 +32,9 @@ trap report EXIT
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$REPO/backup.log"; }
 die() { MSG=$2; echo "error: $2" >&2; exit "$1"; }
 
+# The newest chain that has its full: a run that was killed may leave a folder without one
+latest_chain() { ls "$REPO"/chain-*/00-full.tar.gz 2>/dev/null | sort | tail -1 | xargs -r -d '\n' dirname; }
+
 backup() {
   local mode=$1 src=$2 keep=${3:-2} chain n archive snar
   [ -d "$src" ] || die 1 "source $src not found"
@@ -41,20 +44,29 @@ backup() {
     chain="$REPO/chain-$(date -u +%Y%m%dT%H%M%S)"
     mkdir -p "$chain"
   else
-    chain=$(ls -d "$REPO"/chain-* 2>/dev/null | sort | tail -1) || true
+    chain=$(latest_chain) || true
     [ -n "$chain" ] || die 3 "no full backup yet: run a full first"
   fi
   n=$(printf '%02d' "$(ls "$chain"/*.tar.gz 2>/dev/null | wc -l)")
   archive="$chain/$n-$mode.tar.gz"
 
+  # Work on copies and rename at the end: a half-written point in the chain would make every later restore fail
+  snar="$chain/work.snar"
   case $mode in
-    full|incremental) snar="$chain/latest.snar" ;;                   # tar updates it: next point starts from here
-    differential) snar="$chain/diff.snar"; cp "$chain/level0.snar" "$snar" ;;  # always compare with the full
+    full) rm -f "$snar" ;;
+    incremental) cp "$chain/latest.snar" "$snar" ;;    # changes since the previous point
+    differential) cp "$chain/level0.snar" "$snar" ;;   # always compare with the full
   esac
-  tar --listed-incremental="$snar" -czf "$archive" -C "$src" .
+  if ! tar --listed-incremental="$snar" -czf "$archive.part" -C "$src" .; then
+    rm -f "$archive.part" "$snar"
+    [ "$mode" = full ] && rmdir "$chain"
+    die 4 "tar failed, $mode backup discarded"
+  fi
+  echo "$(sha256sum < "$archive.part" | cut -d' ' -f1)  $(basename "$archive")" > "$archive.sha256"
   [ "$mode" = full ] && cp "$snar" "$chain/level0.snar"
-  [ "$mode" = differential ] && rm -f "$snar"
-  (cd "$chain" && sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256")
+  mv "$archive.part" "$archive"
+  # tar updated the copy: the next incremental starts from here, except after a differential
+  if [ "$mode" = differential ]; then rm -f "$snar"; else mv "$snar" "$chain/latest.snar"; fi
   FILES=$(tar -tzf "$archive" | grep -vc '/$' || true); BYTES=$(stat -c%s "$archive"); MSG="$(basename "$chain")/$(basename "$archive")"
   log "$mode $(basename "$chain")/$(basename "$archive") $(du -h "$archive" | cut -f1)"
 
@@ -66,7 +78,7 @@ backup() {
 
 restore() {
   local target=$1 chain all last_diff points=()
-  chain=$(ls -d "$REPO"/chain-* 2>/dev/null | sort | tail -1) || true
+  chain=$(latest_chain) || true
   [ -n "$chain" ] || die 3 "nothing to restore in $REPO"
   mapfile -t all < <(ls "$chain"/*.tar.gz | sort)
   points=("${all[0]}")

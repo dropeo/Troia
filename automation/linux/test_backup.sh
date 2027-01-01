@@ -33,3 +33,17 @@ if grep -q secret-key "$D/curl.args"; then echo "FAIL: key visible in the proces
 grep -qx "X-Agent-Key: secret-key" "$D/curl.header" && echo "PASS: key sent but not visible"
 # A run shorter than a second must still be reported as valid JSON
 grep '^{' "$D/curl.args" | python3 -m json.tool > /dev/null && echo "PASS: report is valid JSON" || { echo "FAIL: report is not valid JSON"; exit 1; }
+# A backup that fails half-way leaves nothing behind: the points made before it still restore
+cat > "$D/bin/tar" <<STUB
+#!/usr/bin/env bash
+"$(command -v tar)" "\$@"; exit 2
+STUB
+chmod +x "$D/bin/tar"
+REPO2=$D/repo2; ./backup.sh full "$SRC" "$REPO2"; sleep 1
+for mode in incremental differential full; do
+  code=0; PATH="$D/bin:$PATH" ./backup.sh "$mode" "$SRC" "$REPO2" 2>/dev/null || code=$?
+  [ "$code" = 4 ] || { echo "FAIL: a failed $mode exited with $code"; exit 1; }
+done
+echo five > "$SRC/e.txt"; ./backup.sh incremental "$SRC" "$REPO2"
+./backup.sh restore "$REPO2" "$D/out3"
+diff -r "$SRC" "$D/out3" && echo "PASS: failed backups do not break the chain"
