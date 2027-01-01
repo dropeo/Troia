@@ -31,3 +31,5 @@ chmod +x "$D/bin/curl"
 sleep 1; CURL_LOG="$D/curl" PATH="$D/bin:$PATH" SHIELD_URL=http://localhost SHIELD_AGENT_KEY=secret-key ./backup.sh full "$SRC" "$REPO" 2
 if grep -q secret-key "$D/curl.args"; then echo "FAIL: key visible in the process list"; exit 1; fi
 grep -qx "X-Agent-Key: secret-key" "$D/curl.header" && echo "PASS: key sent but not visible"
+# A run shorter than a second must still be reported as valid JSON
+grep '^{' "$D/curl.args" | python3 -m json.tool > /dev/null && echo "PASS: report is valid JSON" || { echo "FAIL: report is not valid JSON"; exit 1; }
