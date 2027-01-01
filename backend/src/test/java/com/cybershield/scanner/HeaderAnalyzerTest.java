@@ -41,7 +41,7 @@ class HeaderAnalyzerTest {
         HttpHeaders h = headers(Map.of(
                 "strict-transport-security", List.of("max-age=31536000; includeSubDomains"),
                 "content-security-policy", List.of("default-src 'self'; frame-ancestors 'none'"),
-                "x-content-type-options", List.of("nosniff"),
+                "x-content-type-options", List.of("nosniff, nosniff"), // repetido por um proxy
                 "referrer-policy", List.of("strict-origin-when-cross-origin"),
                 "permissions-policy", List.of("camera=()")));
         Analysis a = HeaderAnalyzer.analyze(URI.create("https://exemplo.test"), h);
